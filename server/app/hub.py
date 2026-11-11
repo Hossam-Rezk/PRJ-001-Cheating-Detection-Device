@@ -87,13 +87,18 @@ class Hub:
             return self.calibration["baseline"]
         return (self.last_frame or {}).get("hall_baseline", 33500)
 
+    def mag_baseline(self):
+        """Compass reading (microtesla, x/y/z) recorded at the last calibration, or None."""
+        return self.calibration.get("mag_baseline") if self.calibration else None
+
     def threshold_counts(self):
         return self.calibration["threshold"] if self.calibration else 500.0
 
     def start_calibration(self, seconds=4.0, k=5.0, note=""):
         self.pending.append("C")  # firmware re-baselines too
         self.calib_job = {"until": time.time() + 1.5 + seconds, "skip_until": time.time() + 1.5,
-                          "samples": [], "frame_means": [], "k": k, "note": note, "seconds": seconds}
+                          "samples": [], "frame_means": [], "mag": [], "k": k, "note": note,
+                          "seconds": seconds}
 
     def _calib_frame(self, frame):
         job = self.calib_job
@@ -103,6 +108,8 @@ class Hub:
         hall = frame.get("hall") or [frame.get("hall_analog", 0)]
         job["samples"].extend(hall)
         job["frame_means"].append(float(np.mean(hall)))
+        if frame.get("mag_ok") and isinstance(frame.get("mag"), list) and len(frame["mag"]) == 3:
+            job["mag"].append(frame["mag"])
         if now >= job["until"]:
             self.calib_job = None
             s = np.array(job["samples"], float); fm = np.array(job["frame_means"])
@@ -110,7 +117,10 @@ class Hub:
                 return self.broadcast({"type": "toast", "level": "error", "text": "Calibration failed: no data"})
             prev = self.calibration
             noise = float(fm.std())
+            mag = np.array(job["mag"], float) if len(job["mag"]) >= 5 else None
             rec = {
+                "mag_baseline": None if mag is None else [round(float(v), 2) for v in mag.mean(axis=0)],
+                "mag_noise": None if mag is None else round(float(np.linalg.norm(mag, axis=1).std()), 2),
                 "time": now, "baseline": round(float(s.mean()), 1), "sample_std": round(float(s.std()), 1),
                 "frame_mean_std": round(noise, 1), "min": int(s.min()), "max": int(s.max()),
                 "n_samples": int(len(s)), "n_frames": int(len(fm)), "k": job["k"],
@@ -167,7 +177,7 @@ class Hub:
         self.dataset.add(frame)
 
         base = self.baseline()
-        vec, info = self.fx.extract(frame, base, frozenset(self.ignored_macs))
+        vec, info = self.fx.extract(frame, base, frozenset(self.ignored_macs), self.mag_baseline())
         feats, devices = info["features"], info["devices"]
         ml = self.models.predict(vec)
         raw, comps, best_ble = self.detector.score(feats, ml, devices, self.threshold_counts(),
@@ -228,12 +238,18 @@ class Hub:
             "hall_mean": round(hmean), "hall_dev": round(hmean - base, 1), "baseline": base,
             "hall_digital": frame.get("hall_digital", 0), "distance_cm": frame.get("distance_cm"),
             "motor": frame.get("motor", "?"), "speed": frame.get("speed"), "pico_status": frame.get("status"),
+            # None = this firmware does not report it (older firmware)
+            "sensors": {"hall_ok": frame.get("calib_ok"), "distance_ok": frame.get("distance_ok"),
+                        "mag_ok": frame.get("mag_ok"), "mag_chip": frame.get("mag_chip")},
+            "mag": frame.get("mag"),
+            "mag_norm": None if info["mag_norm"] is None else round(info["mag_norm"], 1),
             "features": {k: round(v, 3) for k, v in feats.items()}, "ml": ml, "score": score, "components": comps,
             "alert": self.detector.active, "blocked": self.blocked,
             "pose": [round(self.loc.x, 3), round(self.loc.y, 3), round(self.loc.th, 3)], "where": where,
             "driven_m": round(self.loc.driven, 1),
             "devices": [{"mac": d["mac"], "name": d.get("name"), "rssi": d["rssi"], "kind": d["kind"],
                          "model": d["model"], "audio": d["audio"], "confidence": d["confidence"],
+                         "mfg": d.get("mfg") or "", "uuids": d.get("uuids") or [], "app": d.get("app", -1),
                          "est_m": blelib.rssi_to_distance(d["rssi"], s["ble_tx_power"], s["ble_path_loss_n"])}
                         for d in devices],
             "ignored_count": len(self.ignored_macs),
@@ -351,7 +367,7 @@ class Hub:
             "calibration": self.calibration, "calibrations": self.calibrations[::-1],
             "drift": {"mean": round(float(np.mean(drift)), 1) if drift else None,
                       "std": round(float(np.std(drift)), 1) if drift else None, "n": len(drift)},
-            "model": self.models.meta, "frames_total": self.frames_total, "uptime_s": round(time.time() - self.started),
+            "model": self.models.meta, "model_stale": self.models.stale, "frames_total": self.frames_total, "uptime_s": round(time.time() - self.started),
             "ignored_macs": sorted(self.ignored_macs), "recording": self.dataset.active, "trial": self.trial,
             "alerts": self.detector.history[-100:][::-1], "history": list(self.history),
         }

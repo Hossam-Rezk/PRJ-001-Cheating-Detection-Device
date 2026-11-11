@@ -1,0 +1,1558 @@
+[
+ {
+  "id": "syn-e86a5134",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33508,
+  "mag_baseline": [
+   -18.71,
+   -11.03,
+   -37.81
+  ],
+  "started": 1794395693.9026752,
+  "ended": 1794395693.9026752,
+  "frames": 60
+ },
+ {
+  "id": "syn-ce6d818c",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33521,
+  "mag_baseline": null,
+  "started": 1794395693.906678,
+  "ended": 1794395693.906678,
+  "frames": 60
+ },
+ {
+  "id": "syn-19480a4a",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33534,
+  "mag_baseline": null,
+  "started": 1794395693.9084165,
+  "ended": 1794395693.9084165,
+  "frames": 60
+ },
+ {
+  "id": "syn-f594f4d0",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33714,
+  "mag_baseline": [
+   17.4,
+   8.43,
+   -39.04
+  ],
+  "started": 1794395693.9104197,
+  "ended": 1794395693.9104197,
+  "frames": 60
+ },
+ {
+  "id": "syn-9a27e59b",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33571,
+  "mag_baseline": [
+   18.52,
+   10.21,
+   -37.69
+  ],
+  "started": 1794395693.914423,
+  "ended": 1794395693.914423,
+  "frames": 60
+ },
+ {
+  "id": "syn-e407d4f8",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33582,
+  "mag_baseline": [
+   3.42,
+   20.83,
+   -37.43
+  ],
+  "started": 1794395693.9164243,
+  "ended": 1794395693.9164243,
+  "frames": 60
+ },
+ {
+  "id": "syn-7ba7eea4",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33717,
+  "mag_baseline": [
+   -2.0,
+   -19.46,
+   -39.47
+  ],
+  "started": 1794395693.9164243,
+  "ended": 1794395693.9164243,
+  "frames": 60
+ },
+ {
+  "id": "syn-1bec5246",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33577,
+  "mag_baseline": [
+   6.6,
+   21.09,
+   -36.76
+  ],
+  "started": 1794395693.9184256,
+  "ended": 1794395693.9184256,
+  "frames": 60
+ },
+ {
+  "id": "syn-44c80461",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33528,
+  "mag_baseline": [
+   21.74,
+   -3.69,
+   -38.34
+  ],
+  "started": 1794395693.9224288,
+  "ended": 1794395693.9224288,
+  "frames": 60
+ },
+ {
+  "id": "syn-338c2808",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33502,
+  "mag_baseline": [
+   20.11,
+   9.08,
+   -37.88
+  ],
+  "started": 1794395693.9241674,
+  "ended": 1794395693.9241674,
+  "frames": 60
+ },
+ {
+  "id": "syn-f5e08dd9",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33544,
+  "mag_baseline": null,
+  "started": 1794395693.9281712,
+  "ended": 1794395693.9281712,
+  "frames": 60
+ },
+ {
+  "id": "syn-42d80e54",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33581,
+  "mag_baseline": [
+   20.38,
+   10.19,
+   -37.43
+  ],
+  "started": 1794395693.9301727,
+  "ended": 1794395693.9301727,
+  "frames": 60
+ },
+ {
+  "id": "syn-0afcd136",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33701,
+  "mag_baseline": [
+   20.03,
+   -13.02,
+   -36.57
+  ],
+  "started": 1794395693.9321747,
+  "ended": 1794395693.9321747,
+  "frames": 60
+ },
+ {
+  "id": "syn-12ff3894",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33955,
+  "mag_baseline": [
+   -8.89,
+   22.28,
+   -38.47
+  ],
+  "started": 1794395693.9341762,
+  "ended": 1794395693.9341762,
+  "frames": 60
+ },
+ {
+  "id": "syn-d91f25c4",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33494,
+  "mag_baseline": [
+   -21.88,
+   3.13,
+   -37.88
+  ],
+  "started": 1794395693.9361777,
+  "ended": 1794395693.9361777,
+  "frames": 60
+ },
+ {
+  "id": "syn-335782db",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33957,
+  "mag_baseline": null,
+  "started": 1794395693.9381804,
+  "ended": 1794395693.9381804,
+  "frames": 60
+ },
+ {
+  "id": "syn-a26afc52",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33545,
+  "mag_baseline": [
+   -21.55,
+   3.93,
+   -38.29
+  ],
+  "started": 1794395693.9399188,
+  "ended": 1794395693.9399188,
+  "frames": 60
+ },
+ {
+  "id": "syn-2971c976",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33714,
+  "mag_baseline": [
+   13.93,
+   15.2,
+   -39.96
+  ],
+  "started": 1794395693.9419212,
+  "ended": 1794395693.9419212,
+  "frames": 60
+ },
+ {
+  "id": "syn-68b7c752",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33540,
+  "mag_baseline": [
+   -20.78,
+   -6.2,
+   -37.5
+  ],
+  "started": 1794395693.9439237,
+  "ended": 1794395693.9439237,
+  "frames": 60
+ },
+ {
+  "id": "syn-dd6daad0",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33499,
+  "mag_baseline": [
+   -10.69,
+   19.16,
+   -37.84
+  ],
+  "started": 1794395693.9459255,
+  "ended": 1794395693.9459255,
+  "frames": 60
+ },
+ {
+  "id": "syn-93a08a42",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33600,
+  "mag_baseline": [
+   -17.82,
+   -12.76,
+   -38.24
+  ],
+  "started": 1794395693.947927,
+  "ended": 1794395693.947927,
+  "frames": 60
+ },
+ {
+  "id": "syn-288b336c",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33498,
+  "mag_baseline": [
+   -7.2,
+   20.53,
+   -38.06
+  ],
+  "started": 1794395693.9499285,
+  "ended": 1794395693.9499285,
+  "frames": 60
+ },
+ {
+  "id": "syn-cfe732b2",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33500,
+  "mag_baseline": [
+   -21.95,
+   -1.82,
+   -37.79
+  ],
+  "started": 1794395693.9519298,
+  "ended": 1794395693.9519298,
+  "frames": 60
+ },
+ {
+  "id": "syn-b7c8ea55",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33500,
+  "mag_baseline": null,
+  "started": 1794395693.9539313,
+  "ended": 1794395693.9539313,
+  "frames": 60
+ },
+ {
+  "id": "syn-6f5387f0",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33475,
+  "mag_baseline": [
+   21.36,
+   4.19,
+   -38.28
+  ],
+  "started": 1794395693.95567,
+  "ended": 1794395693.95567,
+  "frames": 60
+ },
+ {
+  "id": "syn-7ea11e8a",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33498,
+  "mag_baseline": [
+   1.02,
+   -21.92,
+   -38.26
+  ],
+  "started": 1794395693.9576719,
+  "ended": 1794395693.9576719,
+  "frames": 60
+ },
+ {
+  "id": "syn-34b7af2b",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33502,
+  "mag_baseline": [
+   21.97,
+   1.47,
+   -37.99
+  ],
+  "started": 1794395693.9576719,
+  "ended": 1794395693.9576719,
+  "frames": 60
+ },
+ {
+  "id": "syn-24535d49",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33521,
+  "mag_baseline": [
+   -22.2,
+   0.13,
+   -37.46
+  ],
+  "started": 1794395693.9616754,
+  "ended": 1794395693.9616754,
+  "frames": 60
+ },
+ {
+  "id": "syn-f040a00e",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33713,
+  "mag_baseline": [
+   -6.9,
+   -18.44,
+   -38.4
+  ],
+  "started": 1794395693.9636772,
+  "ended": 1794395693.9636772,
+  "frames": 60
+ },
+ {
+  "id": "syn-ea57aff7",
+  "label": "clear",
+  "target_distance_cm": 0,
+  "orientation": "n/a",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33529,
+  "mag_baseline": [
+   10.28,
+   19.42,
+   -38.48
+  ],
+  "started": 1794395693.9656792,
+  "ended": 1794395693.9656792,
+  "frames": 60
+ },
+ {
+  "id": "syn-e5c492d2",
+  "label": "earphones",
+  "target_distance_cm": 5,
+  "orientation": "side",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33944,
+  "mag_baseline": [
+   -15.87,
+   3.27,
+   -39.43
+  ],
+  "started": 1794395693.9676807,
+  "ended": 1794395693.9676807,
+  "frames": 60
+ },
+ {
+  "id": "syn-1593d13f",
+  "label": "earphones",
+  "target_distance_cm": 8,
+  "orientation": "facing",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33725,
+  "mag_baseline": [
+   -19.71,
+   0.93,
+   -37.85
+  ],
+  "started": 1794395693.9696825,
+  "ended": 1794395693.9696825,
+  "frames": 60
+ },
+ {
+  "id": "syn-a95bafef",
+  "label": "earphones",
+  "target_distance_cm": 20,
+  "orientation": "flipped",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33580,
+  "mag_baseline": [
+   14.12,
+   16.07,
+   -38.55
+  ],
+  "started": 1794395693.9714215,
+  "ended": 1794395693.9714215,
+  "frames": 60
+ },
+ {
+  "id": "syn-73f27297",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "inside_case",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33708,
+  "mag_baseline": [
+   -14.9,
+   18.73,
+   -39.68
+  ],
+  "started": 1794395693.9754257,
+  "ended": 1794395693.9754257,
+  "frames": 60
+ },
+ {
+  "id": "syn-a22706a9",
+  "label": "earphones",
+  "target_distance_cm": 8,
+  "orientation": "inside_case",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33954,
+  "mag_baseline": [
+   10.93,
+   13.53,
+   -39.18
+  ],
+  "started": 1794395693.9774275,
+  "ended": 1794395693.9774275,
+  "frames": 60
+ },
+ {
+  "id": "syn-b0627c5c",
+  "label": "earphones",
+  "target_distance_cm": 2,
+  "orientation": "facing",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33948,
+  "mag_baseline": [
+   19.05,
+   1.31,
+   -40.13
+  ],
+  "started": 1794395693.9794295,
+  "ended": 1794395693.9794295,
+  "frames": 60
+ },
+ {
+  "id": "syn-53725907",
+  "label": "earphones",
+  "target_distance_cm": 8,
+  "orientation": "inside_case",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33537,
+  "mag_baseline": [
+   -21.84,
+   -0.89,
+   -37.71
+  ],
+  "started": 1794395693.981431,
+  "ended": 1794395693.981431,
+  "frames": 60
+ },
+ {
+  "id": "syn-d31d0b2c",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "inside_case",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33503,
+  "mag_baseline": [
+   15.15,
+   16.22,
+   -37.87
+  ],
+  "started": 1794395693.9834328,
+  "ended": 1794395693.9834328,
+  "frames": 60
+ },
+ {
+  "id": "syn-0f48f165",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "flipped",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33960,
+  "mag_baseline": [
+   -20.15,
+   -4.48,
+   -43.66
+  ],
+  "started": 1794395693.9849343,
+  "ended": 1794395693.9849343,
+  "frames": 60
+ },
+ {
+  "id": "syn-fbf5acb6",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "side",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33579,
+  "mag_baseline": null,
+  "started": 1794395693.988939,
+  "ended": 1794395693.988939,
+  "frames": 60
+ },
+ {
+  "id": "syn-5b0b370b",
+  "label": "earphones",
+  "target_distance_cm": 12,
+  "orientation": "inside_case",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33490,
+  "mag_baseline": [
+   6.13,
+   -20.77,
+   -38.0
+  ],
+  "started": 1794395693.9909408,
+  "ended": 1794395693.9909408,
+  "frames": 60
+ },
+ {
+  "id": "syn-e48fab3d",
+  "label": "earphones",
+  "target_distance_cm": 12,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33716,
+  "mag_baseline": null,
+  "started": 1794395693.992943,
+  "ended": 1794395693.992943,
+  "frames": 60
+ },
+ {
+  "id": "syn-baf98d11",
+  "label": "earphones",
+  "target_distance_cm": 5,
+  "orientation": "side",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33531,
+  "mag_baseline": [
+   2.99,
+   21.91,
+   -37.96
+  ],
+  "started": 1794395693.996946,
+  "ended": 1794395693.996946,
+  "frames": 60
+ },
+ {
+  "id": "syn-01addd0d",
+  "label": "earphones",
+  "target_distance_cm": 2,
+  "orientation": "side",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33485,
+  "mag_baseline": [
+   20.45,
+   7.53,
+   -38.0
+  ],
+  "started": 1794395693.9989479,
+  "ended": 1794395693.9989479,
+  "frames": 60
+ },
+ {
+  "id": "syn-d4437131",
+  "label": "earphones",
+  "target_distance_cm": 20,
+  "orientation": "side",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33595,
+  "mag_baseline": [
+   -8.69,
+   -19.08,
+   -37.37
+  ],
+  "started": 1794395694.0011873,
+  "ended": 1794395694.0011873,
+  "frames": 60
+ },
+ {
+  "id": "syn-356d93bf",
+  "label": "earphones",
+  "target_distance_cm": 2,
+  "orientation": "flipped",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33948,
+  "mag_baseline": [
+   12.87,
+   -21.53,
+   -40.69
+  ],
+  "started": 1794395694.0029263,
+  "ended": 1794395694.0029263,
+  "frames": 60
+ },
+ {
+  "id": "syn-cc2db470",
+  "label": "earphones",
+  "target_distance_cm": 8,
+  "orientation": "flipped",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33580,
+  "mag_baseline": [
+   -21.33,
+   -4.84,
+   -37.38
+  ],
+  "started": 1794395694.0049288,
+  "ended": 1794395694.0049288,
+  "frames": 60
+ },
+ {
+  "id": "syn-727abae8",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "side",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33718,
+  "mag_baseline": [
+   -6.85,
+   -21.01,
+   -41.03
+  ],
+  "started": 1794395694.0069306,
+  "ended": 1794395694.0069306,
+  "frames": 60
+ },
+ {
+  "id": "syn-ceaaa443",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "inside_case",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33589,
+  "mag_baseline": [
+   -22.59,
+   -0.24,
+   -38.15
+  ],
+  "started": 1794395694.0109355,
+  "ended": 1794395694.0109355,
+  "frames": 60
+ },
+ {
+  "id": "syn-80176747",
+  "label": "earphones",
+  "target_distance_cm": 5,
+  "orientation": "facing",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33508,
+  "mag_baseline": [
+   9.4,
+   20.04,
+   -37.9
+  ],
+  "started": 1794395694.0129373,
+  "ended": 1794395694.0129373,
+  "frames": 60
+ },
+ {
+  "id": "syn-846f9a4a",
+  "label": "earphones",
+  "target_distance_cm": 12,
+  "orientation": "flipped",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33570,
+  "mag_baseline": [
+   9.28,
+   -19.13,
+   -37.47
+  ],
+  "started": 1794395694.0149386,
+  "ended": 1794395694.0149386,
+  "frames": 60
+ },
+ {
+  "id": "syn-e20f20be",
+  "label": "earphones",
+  "target_distance_cm": 5,
+  "orientation": "flipped",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33499,
+  "mag_baseline": [
+   0.05,
+   21.85,
+   -38.15
+  ],
+  "started": 1794395694.0169404,
+  "ended": 1794395694.0169404,
+  "frames": 60
+ },
+ {
+  "id": "syn-478b2c99",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "side",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33944,
+  "mag_baseline": [
+   -4.42,
+   -16.74,
+   -36.2
+  ],
+  "started": 1794395694.0206811,
+  "ended": 1794395694.0206811,
+  "frames": 60
+ },
+ {
+  "id": "syn-132add4c",
+  "label": "earphones",
+  "target_distance_cm": 5,
+  "orientation": "side",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33528,
+  "mag_baseline": [
+   18.24,
+   13.28,
+   -37.98
+  ],
+  "started": 1794395694.0226839,
+  "ended": 1794395694.0226839,
+  "frames": 60
+ },
+ {
+  "id": "syn-e0adaf9b",
+  "label": "earphones",
+  "target_distance_cm": 2,
+  "orientation": "inside_case",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33716,
+  "mag_baseline": null,
+  "started": 1794395694.0266867,
+  "ended": 1794395694.0266867,
+  "frames": 60
+ },
+ {
+  "id": "syn-7bb0f673",
+  "label": "earphones",
+  "target_distance_cm": 12,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33718,
+  "mag_baseline": null,
+  "started": 1794395694.0286882,
+  "ended": 1794395694.0286882,
+  "frames": 60
+ },
+ {
+  "id": "syn-935a8150",
+  "label": "earphones",
+  "target_distance_cm": 20,
+  "orientation": "side",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33724,
+  "mag_baseline": [
+   20.41,
+   0.78,
+   -39.66
+  ],
+  "started": 1794395694.032691,
+  "ended": 1794395694.032691,
+  "frames": 60
+ },
+ {
+  "id": "syn-539d8be8",
+  "label": "earphones",
+  "target_distance_cm": 5,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33720,
+  "mag_baseline": [
+   -10.93,
+   16.7,
+   -40.19
+  ],
+  "started": 1794395694.0344303,
+  "ended": 1794395694.0344303,
+  "frames": 60
+ },
+ {
+  "id": "syn-0708f79a",
+  "label": "earphones",
+  "target_distance_cm": 3,
+  "orientation": "facing",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33534,
+  "mag_baseline": [
+   21.02,
+   6.44,
+   -37.97
+  ],
+  "started": 1794395694.0384343,
+  "ended": 1794395694.0384343,
+  "frames": 60
+ },
+ {
+  "id": "syn-9ec911a9",
+  "label": "earphones",
+  "target_distance_cm": 5,
+  "orientation": "flipped",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33496,
+  "mag_baseline": [
+   6.35,
+   21.25,
+   -37.96
+  ],
+  "started": 1794395694.040436,
+  "ended": 1794395694.040436,
+  "frames": 60
+ },
+ {
+  "id": "syn-48451f49",
+  "label": "other_magnetic",
+  "target_distance_cm": 2,
+  "orientation": "flipped",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33580,
+  "mag_baseline": [
+   20.19,
+   -7.17,
+   -37.62
+  ],
+  "started": 1794395694.0424378,
+  "ended": 1794395694.0424378,
+  "frames": 60
+ },
+ {
+  "id": "syn-2c49d122",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "facing",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33504,
+  "mag_baseline": [
+   7.77,
+   20.65,
+   -37.94
+  ],
+  "started": 1794395694.0444396,
+  "ended": 1794395694.0444396,
+  "frames": 60
+ },
+ {
+  "id": "syn-1932a391",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "side",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33709,
+  "mag_baseline": [
+   24.52,
+   2.08,
+   -37.9
+  ],
+  "started": 1794395694.0464413,
+  "ended": 1794395694.0464413,
+  "frames": 60
+ },
+ {
+  "id": "syn-380cd1b6",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "facing",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33554,
+  "mag_baseline": [
+   -12.81,
+   18.17,
+   -37.77
+  ],
+  "started": 1794395694.0501823,
+  "ended": 1794395694.0501823,
+  "frames": 60
+ },
+ {
+  "id": "syn-09da8177",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "facing",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33586,
+  "mag_baseline": [
+   21.32,
+   -5.59,
+   -37.87
+  ],
+  "started": 1794395694.052185,
+  "ended": 1794395694.052185,
+  "frames": 60
+ },
+ {
+  "id": "syn-24a6e87b",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33731,
+  "mag_baseline": null,
+  "started": 1794395694.0555613,
+  "ended": 1794395694.0555613,
+  "frames": 60
+ },
+ {
+  "id": "syn-da38bef6",
+  "label": "other_magnetic",
+  "target_distance_cm": 3,
+  "orientation": "facing",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33601,
+  "mag_baseline": [
+   -15.49,
+   -15.86,
+   -38.71
+  ],
+  "started": 1794395694.0565627,
+  "ended": 1794395694.0565627,
+  "frames": 60
+ },
+ {
+  "id": "syn-03bf189d",
+  "label": "other_magnetic",
+  "target_distance_cm": 3,
+  "orientation": "side",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33496,
+  "mag_baseline": null,
+  "started": 1794395694.0585642,
+  "ended": 1794395694.0585642,
+  "frames": 60
+ },
+ {
+  "id": "syn-605e5d1a",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "side",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33502,
+  "mag_baseline": [
+   13.3,
+   17.39,
+   -37.91
+  ],
+  "started": 1794395694.0625672,
+  "ended": 1794395694.0625672,
+  "frames": 60
+ },
+ {
+  "id": "syn-73cd82db",
+  "label": "other_magnetic",
+  "target_distance_cm": 3,
+  "orientation": "flipped",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33575,
+  "mag_baseline": [
+   -7.79,
+   -21.07,
+   -37.46
+  ],
+  "started": 1794395694.0645688,
+  "ended": 1794395694.0645688,
+  "frames": 60
+ },
+ {
+  "id": "syn-21ec42c3",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "flipped",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33543,
+  "mag_baseline": null,
+  "started": 1794395694.0680733,
+  "ended": 1794395694.0680733,
+  "frames": 60
+ },
+ {
+  "id": "syn-e5cce885",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "side",
+  "environment": "metal_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33952,
+  "mag_baseline": [
+   -8.44,
+   16.79,
+   -41.47
+  ],
+  "started": 1794395694.070075,
+  "ended": 1794395694.070075,
+  "frames": 60
+ },
+ {
+  "id": "syn-59b2c120",
+  "label": "other_magnetic",
+  "target_distance_cm": 2,
+  "orientation": "facing",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33548,
+  "mag_baseline": null,
+  "started": 1794395694.0720773,
+  "ended": 1794395694.0720773,
+  "frames": 60
+ },
+ {
+  "id": "syn-5a0a13bd",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33715,
+  "mag_baseline": [
+   18.23,
+   8.78,
+   -40.06
+  ],
+  "started": 1794395694.074079,
+  "ended": 1794395694.074079,
+  "frames": 60
+ },
+ {
+  "id": "syn-c0a295ee",
+  "label": "other_magnetic",
+  "target_distance_cm": 3,
+  "orientation": "side",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33491,
+  "mag_baseline": [
+   10.18,
+   19.51,
+   -37.96
+  ],
+  "started": 1794395694.0780888,
+  "ended": 1794395694.0780888,
+  "frames": 60
+ },
+ {
+  "id": "syn-a57166ab",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33728,
+  "mag_baseline": null,
+  "started": 1794395694.0800903,
+  "ended": 1794395694.0800903,
+  "frames": 60
+ },
+ {
+  "id": "syn-9f589ce5",
+  "label": "other_magnetic",
+  "target_distance_cm": 2,
+  "orientation": "facing",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33720,
+  "mag_baseline": [
+   -1.16,
+   19.85,
+   -38.66
+  ],
+  "started": 1794395694.0818293,
+  "ended": 1794395694.0818293,
+  "frames": 60
+ },
+ {
+  "id": "syn-6f0d0dc6",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33718,
+  "mag_baseline": [
+   19.57,
+   12.08,
+   -38.76
+  ],
+  "started": 1794395694.084834,
+  "ended": 1794395694.084834,
+  "frames": 60
+ },
+ {
+  "id": "syn-2b594281",
+  "label": "other_magnetic",
+  "target_distance_cm": 3,
+  "orientation": "side",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33725,
+  "mag_baseline": [
+   5.05,
+   -20.89,
+   -35.19
+  ],
+  "started": 1794395694.0868356,
+  "ended": 1794395694.0868356,
+  "frames": 60
+ },
+ {
+  "id": "syn-6fce9655",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "facing",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33586,
+  "mag_baseline": [
+   -21.39,
+   -0.35,
+   -37.88
+  ],
+  "started": 1794395694.0888374,
+  "ended": 1794395694.0888374,
+  "frames": 60
+ },
+ {
+  "id": "syn-351f7ad2",
+  "label": "other_magnetic",
+  "target_distance_cm": 2,
+  "orientation": "facing",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33546,
+  "mag_baseline": [
+   19.47,
+   10.16,
+   -38.27
+  ],
+  "started": 1794395694.0928407,
+  "ended": 1794395694.0928407,
+  "frames": 60
+ },
+ {
+  "id": "syn-566685b2",
+  "label": "other_magnetic",
+  "target_distance_cm": 2,
+  "orientation": "facing",
+  "environment": "floor",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33575,
+  "mag_baseline": [
+   0.47,
+   -22.89,
+   -38.13
+  ],
+  "started": 1794395694.0948422,
+  "ended": 1794395694.0948422,
+  "frames": 60
+ },
+ {
+  "id": "syn-d6fcfb1b",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "facing",
+  "environment": "lab_bench",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33500,
+  "mag_baseline": [
+   -18.83,
+   -11.64,
+   -38.03
+  ],
+  "started": 1794395694.0998526,
+  "ended": 1794395694.0998526,
+  "frames": 60
+ },
+ {
+  "id": "syn-e909eeec",
+  "label": "other_magnetic",
+  "target_distance_cm": 2,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33727,
+  "mag_baseline": [
+   -10.35,
+   19.33,
+   -35.5
+  ],
+  "started": 1794395694.1018548,
+  "ended": 1794395694.1018548,
+  "frames": 60
+ },
+ {
+  "id": "syn-e5abf1a0",
+  "label": "other_magnetic",
+  "target_distance_cm": 3,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33722,
+  "mag_baseline": [
+   5.89,
+   19.09,
+   -35.64
+  ],
+  "started": 1794395694.1038563,
+  "ended": 1794395694.1038563,
+  "frames": 60
+ },
+ {
+  "id": "syn-0fd50a55",
+  "label": "other_magnetic",
+  "target_distance_cm": 8,
+  "orientation": "facing",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33720,
+  "mag_baseline": [
+   -5.59,
+   -19.97,
+   -36.89
+  ],
+  "started": 1794395694.1078591,
+  "ended": 1794395694.1078591,
+  "frames": 60
+ },
+ {
+  "id": "syn-4695d579",
+  "label": "other_magnetic",
+  "target_distance_cm": 3,
+  "orientation": "side",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33527,
+  "mag_baseline": null,
+  "started": 1794395694.1078591,
+  "ended": 1794395694.1078591,
+  "frames": 60
+ },
+ {
+  "id": "syn-1c8ffa79",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "side",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33728,
+  "mag_baseline": [
+   22.0,
+   6.56,
+   -35.41
+  ],
+  "started": 1794395694.1118624,
+  "ended": 1794395694.1118624,
+  "frames": 60
+ },
+ {
+  "id": "syn-e98264cb",
+  "label": "other_magnetic",
+  "target_distance_cm": 5,
+  "orientation": "facing",
+  "environment": "exam_desk",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33530,
+  "mag_baseline": [
+   19.93,
+   -8.48,
+   -38.08
+  ],
+  "started": 1794395694.1136012,
+  "ended": 1794395694.1136012,
+  "frames": 60
+ },
+ {
+  "id": "syn-f5b9c28e",
+  "label": "other_magnetic",
+  "target_distance_cm": 2,
+  "orientation": "flipped",
+  "environment": "near_laptop",
+  "notes": "synthetic demo data",
+  "synthetic": true,
+  "baseline": 33726,
+  "mag_baseline": null,
+  "started": 1794395694.1156037,
+  "ended": 1794395694.1156037,
+  "frames": 60
+ }
+]

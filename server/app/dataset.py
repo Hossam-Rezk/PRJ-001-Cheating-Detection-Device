@@ -33,7 +33,7 @@ class Dataset:
         INDEX.write_text(json.dumps(self.sessions, indent=1))
 
     # -- live recording -----------------------------------------------------
-    def start(self, meta: dict, baseline: float) -> dict:
+    def start(self, meta: dict, baseline: float, mag_baseline=None) -> dict:
         if meta.get("label") not in LABELS:
             raise ValueError(f"label must be one of {LABELS}")
         self.stop()
@@ -44,7 +44,7 @@ class Dataset:
             "orientation": meta.get("orientation", "n/a"),
             "environment": meta.get("environment", "other"),
             "notes": meta.get("notes", ""), "synthetic": False,
-            "baseline": baseline, "started": time.time(), "frames": 0,
+            "baseline": baseline, "mag_baseline": mag_baseline, "started": time.time(), "frames": 0,
         }
         self._fh = open(DATASET_DIR / f"{sid}.jsonl", "w")
         self.active = s
@@ -98,7 +98,8 @@ class Dataset:
                 self.sessions.append({
                     "id": sid, "label": label, "target_distance_cm": dist, "orientation": orient,
                     "environment": env, "notes": "synthetic demo data", "synthetic": True,
-                    "baseline": sim.calibrated_baseline, "started": time.time(), "ended": time.time(), "frames": frames,
+                    "baseline": sim.calibrated_baseline, "mag_baseline": sim.mag_baseline,
+                    "started": time.time(), "ended": time.time(), "frames": frames,
                 })
                 made += 1
         with self.lock:
@@ -122,7 +123,8 @@ class Dataset:
             fx = FeatureExtractor()
             frames = self.frames(s["id"])
             for i, fr in enumerate(frames):
-                vec, _ = fx.extract(fr, s.get("baseline") or fr.get("hall_baseline", 33500), ignored_macs)
+                vec, _ = fx.extract(fr, s.get("baseline") or fr.get("hall_baseline", 33500), ignored_macs,
+                                    s.get("mag_baseline"))
                 if i < 3:
                     continue  # let the window fill
                 X.append(vec); y.append(s["label"]); groups.append(s["id"])
@@ -156,7 +158,7 @@ class Dataset:
                 continue
             fx = FeatureExtractor()
             for i, fr in enumerate(self.frames(s["id"])):
-                vec, _ = fx.extract(fr, s.get("baseline") or 33500)
+                vec, _ = fx.extract(fr, s.get("baseline") or 33500, mag_baseline=s.get("mag_baseline"))
                 w.writerow([s["id"], s["label"], s["target_distance_cm"], s["orientation"], s["environment"],
                             int(bool(s.get("synthetic"))), i] + [round(v, 3) for v in vec])
         return buf.getvalue()

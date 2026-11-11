@@ -36,6 +36,15 @@ async def main(args):
         asyncio.create_task(simulator.run_virtual_pico("127.0.0.1", args.pico_port))
         print("[sim] virtual Pico started")
     print(f"[web] dashboard on http://localhost:{args.port}")
+    if hub.models.meta is None:
+        why = "the saved model is out of date" if hub.models.stale else "no model has been trained yet"
+        print(f"[model] {why}: detection runs on the magnet threshold and Bluetooth only.\n"
+              "        Demo model (simulator data), in a second terminal while this server runs:\n"
+              "            python server/cli.py dataset --synthetic\n"
+              "            python server/cli.py train\n"
+              "        Real model: record sessions with the car (cli.py record ...), then cli.py train --no-synthetic")
+    else:
+        print(f"[model] active: {hub.models.meta['version']} ({hub.models.meta['algorithm']})")
     config = uvicorn.Config(app, host=args.host, port=args.port, log_level="warning")
     await uvicorn.Server(config).serve()
 

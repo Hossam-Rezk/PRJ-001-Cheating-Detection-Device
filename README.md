@@ -13,18 +13,21 @@ to check.
  Car (on board)                         Laptop: server/run.py                     Browser
  ───────────────                        ──────────────────────                    ───────
  Pico 2 W controller   readings  ──▶    Car link (TCP 8080)                       Monitor page
- KY-024 hall sensor    ~10 / s          → 16 features → ML model        live ──▶  (http://localhost:8000)
+ KY-024 hall sensor    ~10 / s          → 21 features → ML model        live ──▶  (http://localhost:8000)
  HC-SR04 ultrasonic                     → fusion + alerts               data
+ GY-271 compass
  Bluetooth scanner     ◀── commands     → location estimate             ◀── drive / calibrate
  Motors, LEDs, buzzer                   → saved data and models
 ```
 
-1. **Car:** the Pico reads the hall sensor (8 samples per frame), the ultrasonic sensor and nearby Bluetooth
-   adverts, and streams a JSON frame about 10 times a second over Wi-Fi. It executes drive commands and stops by
+1. **Car:** the Pico reads the hall sensor (8 samples per frame), the ultrasonic sensor, the GY-271 compass and
+   nearby Bluetooth adverts, and streams a JSON frame about 10 times a second over Wi-Fi. It executes drive commands and stops by
    itself if commands stop for 0.6 s or an obstacle is closer than 15 cm.
-2. **Features:** each frame becomes 16 features: magnetic deviation and its trend over a 1 s window, Bluetooth
-   audio devices (AirPods are recognised from Apple's proximity-pairing adverts, other earbuds from their
-   Bluetooth appearance or name) and their signal strength, and whether the motors are running.
+2. **Features:** each frame becomes 21 features: magnetic deviation and its trend over a 1 s window (hall
+   sensor), the change in the compass field (5 features, all zero when the compass is missing), Bluetooth audio
+   devices and their signal strength, and whether the motors are running. AirPods are recognised from Apple's
+   proximity-pairing adverts; other earbuds from their Bluetooth appearance, audio or Google Fast Pair service
+   ids, name, or an audio-only manufacturer id.
 3. **Model:** a classifier predicts `clear`, `earphones` or `other_magnetic`. The third class teaches it what is
    *not* a target (phones, magnets, metal).
 4. **Fusion:** the earphone probability, a calibrated magnetic threshold rule and Bluetooth proximity combine into
@@ -41,11 +44,15 @@ to check.
 | Raspberry Pi Pico 2 W | Controller, Wi-Fi, Bluetooth scanner | — |
 | KY-024 hall sensor | Magnetic field | GP26 analog, GP27 digital |
 | HC-SR04 ultrasonic | Obstacle distance | GP14 trigger, GP15 echo |
+| GY-271 (HW-246) compass | 3-axis magnetic field, more sensitive than the hall sensor | GP4 SDA, GP5 SCL (I2C 0), 3V3 |
 | L298N motor driver | Left motors / right motors | GP16 ENA, GP17 IN1, GP18 IN2 / GP9 ENB, GP7 IN3, GP8 IN4 |
-| LEDs | Green safe, yellow calibrating, red alert | GP12, GP13, GP11 |
+| LEDs | Green safe, yellow connecting / calibrating, blinking yellow warning, red alert, red + yellow sensor fault | GP12, GP13, GP11 |
 | Buzzer | Off by default (silent exam mode) | GP10 |
 
 Mount the hall sensor at the front and low: it only reacts within a few centimetres.
+
+The HC-SR04 echo pin outputs 5 V and the Pico's pins are not 5 V tolerant: feed GP15 through a voltage divider
+(for example 1 kΩ in series, 2 kΩ to ground).
 
 ## Repository layout
 
@@ -72,9 +79,16 @@ Allow Python through Windows Firewall on private networks so the car can reach p
 **Car:**
 
 1. Flash MicroPython for the Pico 2 W (`RPI_PICO2_W` build).
-2. In `firmware/main.py`, set `WIFI_SSID`, `WIFI_PASSWORD` and `SERVER_IP` (the laptop's address; the server
-   prints it at start-up). The Wi-Fi must be 2.4 GHz and shared with the laptop.
+2. Create `secrets.py` on the Pico with `WIFI_SSID`, `WIFI_PASSWORD` and `SERVER_IP` (the laptop's address; the
+   server prints it at start-up). Without it, the defaults at the top of `firmware/main.py` are used. The Wi-Fi
+   must be 2.4 GHz and shared with the laptop. `firmware/secrets.py` is git-ignored.
 3. Copy `firmware/main.py` to the Pico as `main.py` (for example with Thonny).
+4. Hold a magnet to the hall sensor: the red LED must light. If it lights only *without* a magnet, set
+   `HALL_ACTIVE_LEVEL = 0` (many KY-024 boards pull the digital output low on detection).
+
+The firmware starts a hardware watchdog (`USE_WATCHDOG`): if the program hangs, the Pico reboots and the motors
+stop. It cannot be stopped once started, so the board also reboots a few seconds after you interrupt it from
+Thonny. Set `USE_WATCHDOG = False` while developing.
 
 ## Running
 
@@ -125,10 +139,18 @@ Run while the server is running. Each command starts with `.venv\Scripts\python 
   environment.
 - **On the Pico:** a depth-4 decision tree is exported as MicroPython (`data/models/<version>/pico_model.py`).
 
-### Current results (synthetic data only)
+### No model on a new computer
 
-These come from the built-in simulator (90 sessions, 5,400 frames, 1,800 per class), not from real recordings.
-They show the pipeline works; re-measure with the real car before reporting.
+Models live in `data/`, which is created empty and is not committed, so a fresh copy of the project starts with
+**No model · threshold only**. Detection still runs on the magnet threshold and Bluetooth. For a demo model
+built from simulator data, run `cli.py dataset --synthetic` then `cli.py train` while the server is running. A
+model trained before the feature list changed is reported as out of date and must be retrained.
+
+### Earlier results (synthetic data only, before the compass features)
+
+These come from the built-in simulator (90 sessions, 5,400 frames, 1,800 per class), not from real recordings,
+and were measured with the earlier 16-feature set. They show the pipeline works; re-measure with the real car
+before reporting. The simulator's compass values are assumptions, not measurements.
 
 | Metric | Result | Requirement |
 | --- | --- | --- |
@@ -146,17 +168,39 @@ that distance.
 Car → laptop, one JSON object per line:
 
 ```json
-{"fw":"2.0","seq":12,"t":51234,"hall":[33512,33498,...],"hall_baseline":33500,"hall_digital":0,
- "distance_cm":84.2,"motor":"S","speed":0,"status":"safe",
- "ble":[{"mac":"aa:bb:...","name":"Unknown","rssi":-58,"mfg":"4c0007190114...","app":-1,"age":120}]}
+{"fw":"2.2","seq":12,"t":51234,"hall":[33512,33498,...],"hall_analog":33498,"hall_baseline":33500,
+ "hall_diff":5,"hall_digital":0,"calib_ok":true,"distance_cm":84.2,"distance_ok":true,
+ "mag":[21.4,-3.2,-38.9],"mag_ok":true,"mag_chip":"QMC5883L","motor":"S","speed":0,"status":"safe",
+ "ble":[{"mac":"aa:bb:...","name":"Unknown","rssi":-58,"mfg":"4c0007190114...","app":-1,"uuids":["fe2c"],"age":120}]}
 ```
 
+`hall_digital` is 1 when a magnet is detected. `distance_cm` is 250 when nothing is in range; `distance_ok` is
+false when the ultrasonic sensor stops answering (the car then refuses to drive forward). `status` is one of
+`safe`, `warning_field_change`, `obstacle_close`, `danger_magnet`, `sensor_fault`. `mag` is the compass field in
+microtesla (x, y, z); `mag_ok` is false and `mag_chip` is empty when no compass answers. `uuids` lists the 16-bit
+Bluetooth service ids a device advertises.
+
+### Checking the sensors
+
+The **On the car** card shows a *Sensor health* row (Hall, Ultrasonic, Compass) and a live compass reading.
+At start-up the firmware prints which compass chip it found (QMC5883L, HMC5883L or QMC5883P), or the I2C
+addresses it saw if none matched. To test the compass, move a magnet near it: the *change* value should rise.
+Calibrate after mounting it, with the car parked, so the server stores the compass baseline too.
+
+When a Bluetooth device is not recognised, open **Live signals**: each device shows the raw data it broadcasts
+(name, manufacturer bytes, service ids, appearance), which is what a new recognition rule is written from.
+
 Laptop → car, one command per line: `F|B|L|R|S [speed%]` drive, `C` recalibrate, `A 0|1` alert LED,
-`Z 0|1` buzzer. The server also accepts the original firmware's format (single-letter commands).
+`Z 0|1` buzzer, `T <value>` on-car hall warning threshold. The server also accepts the original firmware's
+format (single-letter commands). The car drops the connection and reconnects if the server sends nothing for
+about 3 s.
 
 ## Known limits
 
-- The hall sensor reacts only within about 10 cm; farther earphones are found through Bluetooth, which misses
-  earbuds that are connected and not advertising.
+- The hall sensor reacts only within about 10 cm; farther earphones are found through Bluetooth. The car scans
+  Bluetooth Low Energy only: earbuds that are connected and playing use Classic Bluetooth, which it cannot see,
+  so they are found only if they also keep advertising.
+- The compass turns with the car, and the motors and battery disturb it. Its readings feed the model only (not
+  the threshold rule), and its real benefit is unproven until sessions are recorded with the car.
 - Position is dead-reckoned from drive commands (no wheel encoders) and drifts; re-anchor the car on the map.
 - Bluetooth distance is rough (about ±0.5–1 m).

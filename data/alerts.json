@@ -1,0 +1,36 @@
+[
+ {
+  "id": 1,
+  "t_condition": 1794396165.461823,
+  "t_alert": 1794396165.8023067,
+  "detect_latency_ms": 340.5,
+  "display_latency_ms": 343.4,
+  "peak_score": 0.8647,
+  "components": {
+   "rule": 0.4,
+   "ble": 0.83,
+   "ml": 0.818,
+   "raw": 0.7581
+  },
+  "status": "cleared",
+  "feedback": null,
+  "cleared_at": 1794396243.8483717,
+  "where": "0.1 m behind, 0.0 m left of start",
+  "range_m": 0.07,
+  "range_text": "right next to the car",
+  "pose": [
+   -0.11,
+   0.0
+  ],
+  "hall_dev": 424.4,
+  "ml_label": "earphones",
+  "ml_p_target": 0.99,
+  "ble_device": {
+   "model": "LE Audio device",
+   "rssi": -33,
+   "mac": "7c:e9:13:25:e8:d3",
+   "est_distance_m": 0.07
+  },
+  "reopened": 2
+ }
+]

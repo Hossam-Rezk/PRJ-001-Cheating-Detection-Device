@@ -19,7 +19,7 @@ function toast(text, level = "") {
 }
 const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, "error"); } };
 
-const S = { settings: {}, model: null, calibration: null, history: [], alerts: [], map: null, last: null, meta: {}, connected: false };
+const S = { settings: {}, model: null, modelStale: null, calibration: null, history: [], alerts: [], map: null, last: null, meta: {}, connected: false };
 
 // ---------------------------------------------------------------- websocket
 let ws;
@@ -45,13 +45,13 @@ function onMessage(m) {
       renderAlerts(); break;
     case "calibration":
       S.calibration = m.record; renderCalib(); toast("Calibration complete", "ok"); break;
-    case "train_done": S.model = m.meta; renderModelPill(); toast(`New model active: ${pct(m.meta.test_accuracy)} test accuracy`, "ok"); break;
+    case "train_done": S.model = m.meta; S.modelStale = null; renderModelPill(); toast(`New model active: ${pct(m.meta.test_accuracy)} test accuracy`, "ok"); break;
     case "toast": toast(m.text, m.level); if (/connected/i.test(m.text)) setConn(!/dis/i.test(m.text)); break;
   }
 }
 
 function applyState(st) {
-  S.settings = st.settings; S.model = st.model; S.calibration = st.calibration;
+  S.settings = st.settings; S.model = st.model; S.modelStale = st.model_stale; S.calibration = st.calibration;
   S.alerts = st.alerts || []; S.ignored = st.ignored_macs || [];
   S.history = (st.history || []).map(rowToHist);
   setConn(st.connected);
@@ -67,7 +67,19 @@ function setConn(ok, text) {
 }
 function renderModelPill() {
   const p = $("#modelPill");
-  if (!S.model) { p.textContent = "No model · threshold only"; p.className = "pill warn"; return; }
+  const hint = $("#modelHint");
+  hint.classList.toggle("hidden", !!S.model);
+  if (!S.model) {
+    p.textContent = S.modelStale ? "Model out of date · threshold only" : "No model · threshold only";
+    p.className = "pill warn";
+    hint.innerHTML = (S.modelStale
+      ? "The saved model was trained before the sensor list changed, so it is switched off. "
+      : "No model has been trained on this computer yet, so the ML part is off. ")
+      + "Detection still runs on the magnet threshold and Bluetooth. For a demo model, run "
+      + "<code>python server\\cli.py dataset --synthetic</code> then <code>python server\\cli.py train</code> "
+      + "in a second terminal. For a real model, record sessions with the car first.";
+    return;
+  }
   p.textContent = `${S.model.algorithm} · ${pct(S.model.test_accuracy)}`;
   p.className = "pill " + (S.model.meets_requirement ? "ok" : "warn");
 }
@@ -99,6 +111,22 @@ function renderLive() {
   $("#carLed").textContent = "LED: " + (f.alert && s.server_alert_led ? "red (alert)" : f.calibrating ? "yellow (calibrating)" : "green");
   $("#distState").textContent = (f.distance_cm ?? "–") + " cm";
   $("#blockedMsg").classList.toggle("hidden", !f.blocked);
+
+  // sensor health + compass (null = this firmware does not report it)
+  const sn = f.sensors || {};
+  const tag = (name, ok, good, bad) => ok === null || ok === undefined
+    ? `<span class="tag" title="Not reported by this firmware">${name} –</span>`
+    : `<span class="tag ${ok ? "ok" : "fail"}">${name} ${ok ? good : bad}</span>`;
+  $("#health").innerHTML = tag("Hall", sn.hall_ok, "OK", "unstable")
+    + tag("Ultrasonic", sn.distance_ok, "OK", "no echo")
+    + tag("Compass", sn.mag_ok, "OK", sn.mag_chip ? "read error" : "not found");
+  if (sn.mag_ok && f.mag) {
+    $("#magVal").innerHTML = `${f.mag_norm ?? "–"} <small>µT</small>`;
+    $("#magInfo").textContent = `change ${f.features.mag_vec_dev.toFixed(1)} µT · x ${f.mag[0]} y ${f.mag[1]} z ${f.mag[2]} · ${sn.mag_chip || ""}`;
+  } else {
+    $("#magVal").textContent = "–";
+    $("#magInfo").textContent = sn.mag_ok === false ? (sn.mag_chip ? `${sn.mag_chip}: read error` : "not found: check wiring (GP4 / GP5)") : "no data";
+  }
 
   // status
   const alerting = !!f.alert;
@@ -139,7 +167,8 @@ function renderLive() {
   $("#bleTable").innerHTML = f.devices.map((d) => `
     <tr class="${d.audio ? "audio" : ""}">
       <td><span class="tag ${d.kind}">${esc(d.kind)}</span></td>
-      <td>${esc(d.model || d.name)}<div class="muted" style="font-size:11px">${esc(d.mac)}</div></td>
+      <td>${esc(d.model || d.name)}<div class="muted" style="font-size:11px">${esc(d.mac)}</div>
+        <div class="raw" title="Raw advert data: name, manufacturer bytes, service ids, appearance">${esc(rawAdv(d))}</div></td>
       <td><span class="rssi"><i style="width:${Math.max(0, Math.min(100, (d.rssi + 100) * 1.6))}%"></i></span>${d.rssi}</td>
       <td>${d.est_m} m</td>
       <td><button class="ghost sm" data-ignore="${esc(d.mac)}">${ignored.has(d.mac) ? "Unignore" : "Ignore"}</button></td>
@@ -148,6 +177,15 @@ function renderLive() {
   // recording / trial runs come from the command-line tool; show that they're on
   const act = f.recording ? `● Recording ${f.recording.label} · ${f.recording.frames}` : f.trial ? `● Trial #${f.trial.id}` : "";
   $("#activityPill").textContent = act; $("#activityPill").classList.toggle("hidden", !act);
+}
+
+// what the device actually broadcast, so an unrecognised device can be identified
+function rawAdv(d) {
+  const parts = [`name "${d.name || ""}"`];
+  if (d.mfg) parts.push(`mfg ${d.mfg}`);
+  if (d.uuids && d.uuids.length) parts.push(`services ${d.uuids.join(" ")}`);
+  if (d.app !== undefined && d.app >= 0) parts.push(`appearance 0x${d.app.toString(16).padStart(4, "0")}`);
+  return parts.join(" · ");
 }
 
 $("#bleTable").addEventListener("click", guard(async (e) => {

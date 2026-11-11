@@ -255,6 +255,7 @@ class ModelStore:
         self.model = None
         self.meta = None
         self.threshold = 0.5
+        self.stale = None   # version that was trained on a different feature list
         active = json.loads(ACTIVE_FILE.read_text()).get("version") if ACTIVE_FILE.exists() else None
         if active:
             try:
@@ -277,6 +278,13 @@ class ModelStore:
 
     def activate(self, version):
         bundle = joblib.load(MODELS_DIR / version / "model.joblib")
+        if list(bundle.get("features") or []) != FEATURE_NAMES:
+            # trained before the feature list changed: its inputs no longer line up
+            self.model, self.meta, self.stale = None, None, version
+            print(f"[model] {version} was trained on an older feature list and cannot be used. "
+                  "Train a new one: python server/cli.py train")
+            return
+        self.stale = None
         est = bundle["model"]
         if hasattr(est, "n_jobs"):
             est.n_jobs = 1  # single-sample live inference: threads only add latency

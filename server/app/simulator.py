@@ -22,6 +22,30 @@ ENV_OFFSET = {"lab_bench": 0, "exam_desk": 40, "metal_desk": 450, "near_laptop":
 
 AIRPODS_IDS = ["0220", "0f20", "1320", "0e20", "1420", "2420"]
 
+# GY-271 compass model (microtesla). The compass is far more sensitive than the
+# KY-024, so it still sees a small magnet at 10-20 cm. These numbers are
+# assumptions for demo data, not measurements: replace with real recordings.
+EARTH_H, EARTH_Z = 22.0, -38.0          # horizontal and vertical parts of the Earth's field
+MAG_NOISE, MAG_MOTOR_NOISE = 0.35, 2.5  # per-axis noise parked / with motors running
+DIPOLE_UT = {"earphones": 300.0, "other_magnetic": 900.0}   # field at 2 cm, falls with 1/r^3
+ENV_MAG = {"lab_bench": 0.0, "exam_desk": 0.5, "metal_desk": 6.0, "near_laptop": 3.0, "floor": 1.0, "other": 1.0}
+
+
+def unit_vec(rng):
+    v = [rng.gauss(0, 1) for _ in range(3)]
+    n = math.sqrt(sum(c * c for c in v)) or 1.0
+    return [c / n for c in v]
+
+
+def mag_dev_ut(kind: str, dist_cm: float, orientation: str, scale=1.0) -> float:
+    a = DIPOLE_UT.get(kind, 0.0) * scale * ORIENT_GAIN.get(orientation, 1.0)
+    return a * (2.0 / max(dist_cm, 1.0)) ** 3
+
+
+def mag_reading(base, dev_vec, moving, rng):
+    noise = MAG_NOISE + (MAG_MOTOR_NOISE if moving else 0.0)
+    return [round(base[i] + dev_vec[i] + rng.gauss(0, noise), 1) for i in range(3)]
+
 
 def hall_dev(kind: str, dist_cm: float, orientation: str, rng: random.Random, scale=1.0) -> float:
     a = DIPOLE.get(kind, 0.0) * scale * ORIENT_GAIN.get(orientation, 1.0)
@@ -46,20 +70,33 @@ def rand_mac(rng):
 def airpods_adv(rng, mac, rssi):
     mid = rng.choice(AIRPODS_IDS)
     mfg = "4c00" + "0719" + "01" + mid + "".join("%02x" % rng.randrange(256) for _ in range(5))
-    return {"mac": mac, "name": "Unknown", "rssi": rssi, "mfg": mfg, "app": -1, "age": rng.randrange(0, 900)}
+    return {"mac": mac, "name": "Unknown", "rssi": rssi, "mfg": mfg, "app": -1, "uuids": [],
+            "age": rng.randrange(0, 900)}
 
 
 def buds_adv(rng, mac, rssi):
-    name = rng.choice(["Galaxy Buds2 Pro", "HUAWEI FreeBuds 5i", "JBL Tune 230NC", "Redmi Buds 4", "soundcore Life P3"])
-    return {"mac": mac, "name": name, "rssi": rssi, "mfg": "", "app": 0x0941, "age": rng.randrange(0, 900)}
+    # The advert style is fixed per device (derived from its address), as on real earbuds:
+    # some give a name and appearance, others only a Fast Pair service id and no name.
+    style = int(mac[:2], 16) % 3
+    name = ["Galaxy Buds2 Pro", "HUAWEI FreeBuds 5i", "JBL Tune 230NC", "Redmi Buds 4",
+            "soundcore Life P3"][int(mac[3:5], 16) % 5]
+    if style == 0:
+        return {"mac": mac, "name": name, "rssi": rssi, "mfg": "", "app": 0x0941, "uuids": [],
+                "age": rng.randrange(0, 900)}
+    if style == 1:
+        return {"mac": mac, "name": name, "rssi": rssi, "mfg": "", "app": -1, "uuids": ["fe2c"],
+                "age": rng.randrange(0, 900)}
+    return {"mac": mac, "name": "Unknown", "rssi": rssi, "mfg": "", "app": -1, "uuids": ["fe2c"],
+            "age": rng.randrange(0, 900)}
 
 
 def phone_adv(rng, mac, rssi):
     if rng.random() < 0.6:
         mfg = "4c001005" + "".join("%02x" % rng.randrange(256) for _ in range(5))
-        return {"mac": mac, "name": "Unknown", "rssi": rssi, "mfg": mfg, "app": -1, "age": rng.randrange(0, 2000)}
+        return {"mac": mac, "name": "Unknown", "rssi": rssi, "mfg": mfg, "app": -1, "uuids": [],
+                "age": rng.randrange(0, 2000)}
     return {"mac": mac, "name": rng.choice(["Galaxy A54", "Redmi Note 12", "Unknown"]), "rssi": rssi,
-            "mfg": "7500" + "0102", "app": -1, "age": rng.randrange(0, 2000)}
+            "mfg": "7500" + "0102", "app": -1, "uuids": [], "age": rng.randrange(0, 2000)}
 
 
 class BleCache:
@@ -108,12 +145,26 @@ class SyntheticSession:
         self.far_buds_m = rng.uniform(1.2, 6.0)
         self.ble = BleCache()
         self.seq = 0
+        # Compass: the car points in a random direction; the desk adds a small static field.
+        # One session in five has no working compass, so the model also learns to do without it.
+        heading = rng.uniform(0, 2 * math.pi)
+        env_dir = unit_vec(rng)
+        k = ENV_MAG.get(env, 1.0)
+        self.mag_base = [EARTH_H * math.cos(heading) + k * env_dir[0],
+                         -EARTH_H * math.sin(heading) + k * env_dir[1], EARTH_Z + k * env_dir[2]]
+        self.mag_baseline = [round(v + rng.gauss(0, 0.15), 2) for v in self.mag_base]  # calibrated here
+        self.mag_dir = unit_vec(rng)
+        self.mag_works = rng.random() < 0.8
+        if not self.mag_works:
+            self.mag_baseline = None
 
     def frame(self):
         rng = self.rng
         moving = rng.random() < self.moving_p
         dev = hall_dev(self.label, self.dist_cm, self.orientation, rng, self.scale)
         hall = hall_samples(dev, self.env, moving, rng)
+        mdev = mag_dev_ut(self.label, self.dist_cm, self.orientation, self.scale)
+        mag = mag_reading(self.mag_base, [mdev * c for c in self.mag_dir], moving, rng)
         mean = sum(hall) // len(hall)
         ble = [phone_adv(rng, mac, rssi_at(d, rng)) for mac, d in self.ambient if rng.random() < 0.3]
         d_m = self.dist_cm / 100.0
@@ -126,7 +177,10 @@ class SyntheticSession:
         f = {
             "fw": "sim", "seq": self.seq, "t": self.seq * 100, "hall": hall, "hall_analog": hall[-1],
             "hall_baseline": self.calibrated_baseline, "hall_diff": abs(mean - self.calibrated_baseline),
-            "hall_digital": int(abs(mean - self.calibrated_baseline) > 6000), "distance_cm": 120.0,
+            "hall_digital": int(abs(mean - self.calibrated_baseline) > 6000), "calib_ok": True,
+            "distance_cm": 120.0, "distance_ok": True,
+            "mag": mag if self.mag_works else [0.0, 0.0, 0.0], "mag_ok": self.mag_works,
+            "mag_chip": "sim" if self.mag_works else "",
             "motor": "F" if moving else "S", "speed": 60 if moving else 0, "status": "safe", "ble": ble,
         }
         self.seq += 1
@@ -151,6 +205,7 @@ class SimWorld:
             ("other_magnetic", 4.0, 3.0, "side", "phone", rand_mac(rng)),
             ("other_magnetic", 6.5, 1.2, "facing", None, None),
         ] + [("phone", rng.uniform(1, 7), rng.uniform(1, 5), "n/a", "phone", rand_mac(rng)) for _ in range(4)]
+        self.mag_dirs = [unit_vec(rng) for _ in self.objects]
         self.ble = BleCache()
         self.seq = 0
         self.last = time.monotonic()
@@ -195,10 +250,13 @@ class SimWorld:
         rng = self.rng
         sx, sy = self.x + 0.1 * math.cos(self.th), self.y + 0.1 * math.sin(self.th)  # sensor at the nose
         dev, ble = 0.0, []
-        for kind, ox, oy, orient, bt, mac in self.objects:
+        mvec = [0.0, 0.0, 0.0]
+        for (kind, ox, oy, orient, bt, mac), mdir in zip(self.objects, self.mag_dirs):
             d_m = math.hypot(ox - sx, oy - sy)
             if kind in DIPOLE:
                 dev += hall_dev(kind, max(d_m * 100, 2.0), orient, rng)
+                m = mag_dev_ut(kind, max(d_m * 100, 2.0), orient)
+                mvec = [mvec[i] + m * mdir[i] for i in range(3)]
             if bt and rng.random() < 0.5:
                 mk = {"airpods": airpods_adv, "buds": buds_adv, "phone": phone_adv}[bt]
                 ble.append(mk(rng, mac, rssi_at(d_m, rng)))
@@ -206,10 +264,15 @@ class SimWorld:
         hall = hall_samples(dev, "exam_desk", moving, rng)
         mean = sum(hall) // len(hall)
         ble = self.ble.frame(ble, self.seq)
+        # the Earth's field turns in the sensor frame as the car turns
+        earth = [EARTH_H * math.cos(self.th), -EARTH_H * math.sin(self.th), EARTH_Z]
+        mag = mag_reading(earth, mvec, moving, rng)
         f = {
-            "fw": "2.0-sim", "seq": self.seq, "t": int(now * 1000) & 0x3FFFFFFF, "hall": hall,
+            "fw": "2.2-sim", "seq": self.seq, "t": int(now * 1000) & 0x3FFFFFFF, "hall": hall,
             "hall_analog": hall[-1], "hall_baseline": self.baseline, "hall_diff": abs(mean - self.baseline),
-            "hall_digital": int(abs(mean - self.baseline) > 6000), "distance_cm": self.wall_distance_cm(),
+            "hall_digital": int(abs(mean - self.baseline) > 6000), "calib_ok": True,
+            "distance_cm": self.wall_distance_cm(), "distance_ok": True,
+            "mag": mag, "mag_ok": True, "mag_chip": "sim",
             "motor": self.cmd, "speed": self.speed, "status": "safe", "ble": ble,
         }
         self.seq += 1

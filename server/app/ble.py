@@ -4,7 +4,13 @@ Signals used, strongest first:
   * Apple Continuity "proximity pairing" (company 0x004C, type 0x07) is what
     AirPods / Beats broadcast; bytes 3-4 carry the model id.
   * GAP Appearance 0x0940-0x097F = "Wearable Audio Device" (earbud/headset).
+  * Advertised 16-bit service ids: classic audio profiles, LE Audio, and
+    Google Fast Pair (0xFE2C), which most non-Apple earbuds broadcast.
   * Advertised name keywords (Galaxy Buds, FreeBuds, JBL, Sony WF-...).
+  * Bluetooth company id of an audio-only manufacturer.
+
+Limit: earbuds that are connected and playing use Classic Bluetooth, which a
+BLE scanner cannot see. They are only found if they also advertise over BLE.
 """
 import math
 
@@ -29,6 +35,14 @@ WATCH_KEYWORDS = ("watch", "band", "fitbit", "mi band", "amazfit")
 
 KIND_AUDIO = {"airpods", "earbuds"}
 
+# 16-bit service ids that only an audio sink (earbud, headset, speaker) advertises
+AUDIO_UUIDS = {"1108": "Headset", "1131": "Headset", "110b": "Audio sink (A2DP)", "111e": "Hands-free",
+               "184e": "LE Audio device", "1850": "LE Audio device", "1853": "LE Audio device",
+               "184f": "LE Audio device", "1844": "LE Audio device"}
+FAST_PAIR_UUID = "fe2c"   # Google Fast Pair: mostly earbuds and headphones
+# Company id (first two bytes of the manufacturer data, as sent) of audio-only brands
+AUDIO_COMPANIES = {"9e00": "Bose", "6700": "Jabra", "5700": "Harman / JBL", "9404": "Sennheiser"}
+
 
 def classify(dev: dict) -> dict:
     """Return {kind, model, confidence, audio} for one device dict from the Pico."""
@@ -37,6 +51,8 @@ def classify(dev: dict) -> dict:
     app = dev.get("app", -1)
     if app is None:
         app = -1
+    uuids = [str(u).lower() for u in (dev.get("uuids") or [])]
+    named = dev.get("name") if name and name != "unknown" else None
 
     if mfg.startswith("4c00") and len(mfg) >= 6:
         apple_type = int(mfg[4:6], 16)
@@ -58,8 +74,15 @@ def classify(dev: dict) -> dict:
                0x0944: "Neck band"}.get(app, "Wearable audio")
         return _r("earbuds", sub, 0.9)
 
+    for u in uuids:
+        if u in AUDIO_UUIDS:
+            return _r("earbuds", named or AUDIO_UUIDS[u], 0.85)
     if any(k in name for k in AUDIO_KEYWORDS):
         return _r("earbuds", dev.get("name"), 0.85)
+    if FAST_PAIR_UUID in uuids:
+        return _r("earbuds", named or "Fast Pair audio device", 0.75)
+    if mfg[:4] in AUDIO_COMPANIES:
+        return _r("earbuds", named or AUDIO_COMPANIES[mfg[:4]] + " audio device", 0.6)
     if any(k in name for k in WATCH_KEYWORDS):
         return _r("watch", dev.get("name"), 0.7)
     if any(k in name for k in PHONE_KEYWORDS):

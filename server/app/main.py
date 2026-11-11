@@ -146,7 +146,7 @@ def record_start(meta: dict = Body(...)):
     if not hub.connected:
         raise HTTPException(409, "car not connected")
     try:
-        return hub.dataset.start(meta, hub.baseline())
+        return hub.dataset.start(meta, hub.baseline(), hub.mag_baseline())
     except ValueError as e:
         raise HTTPException(400, str(e))
 
