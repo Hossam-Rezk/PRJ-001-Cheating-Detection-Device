@@ -59,11 +59,24 @@ The HC-SR04 echo pin outputs 5 V and the Pico's pins are not 5 V tolerant: feed 
 ```
 firmware/main.py        MicroPython firmware for the Pico 2 W
 server/run.py           starts the car link (port 8080) and the dashboard (port 8000)
+setup_pico.bat          Windows: Wi-Fi settings + copy the firmware to the Pico
+start.bat               Windows: install packages, start the server, open the dashboard
 server/cli.py           command-line tool: record, train, evaluate, report
 server/app/             features, model training, fusion, location, dataset, simulator, API
 server/static/          the Monitor page (no external libraries, works offline)
 data/                   created at run time: recordings, models, calibrations, trials (not committed)
 ```
+
+## Quick start (Windows)
+
+Two double-click scripts in the project folder do the whole setup:
+
+| Script | What it does |
+| --- | --- |
+| `setup_pico.bat` | Plug the Pico in by USB and run it. It creates `.venv`, asks for the Wi-Fi name and password, detects this laptop's IP, writes `firmware/secrets.py`, installs MicroPython if the Pico is in BOOTSEL mode (put the `RPI_PICO2_W` `.uf2` in `firmware/`; the script opens the download page if it is missing), then copies the firmware to the Pico and restarts it. Run it again whenever the Wi-Fi or the laptop's IP changes. |
+| `start.bat` | Installs the server packages on the first run, asks **Real car** or **Simulator** (or run `start.bat real` / `start.bat sim`), warns if the car is set to a different laptop IP, adds the firewall rule for port 8080 when run as administrator, then starts the server and opens http://localhost:8000. |
+
+Close Thonny before running `setup_pico.bat`: it keeps the Pico's USB port busy. The manual steps follow.
 
 ## Setup
 
