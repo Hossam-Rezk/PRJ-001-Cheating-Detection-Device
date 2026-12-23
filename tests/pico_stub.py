@@ -3,7 +3,7 @@
     python tests/pico_stub.py <folder for the car's files> [host:port of a plain-HTTP server]
 
 Without host:port it connects to the real CLOUD_HOST over TLS. This checks the logic,
-not MicroPython itself. Drives in range of "AirPods with a magnet" from 12 s after start.
+not MicroPython itself. Drives in range of "AirPods with a magnet" from 12 s after start (STUB_NEAR).
 """
 import os
 import random
@@ -19,7 +19,8 @@ FIRMWARE = Path(__file__).resolve().parents[1] / "firmware" / "main.py"
 folder, target = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else None)
 WEB_PORT, DNS_PORT = int(os.environ.get("STUB_WEB", 9180)), int(os.environ.get("STUB_DNS", 9153))
 START = time.monotonic()
-near = lambda: 12 < time.monotonic() - START < 20
+NEAR = float(os.environ.get("STUB_NEAR", 12))   # when the target comes into range
+near = lambda: NEAR < time.monotonic() - START < NEAR + 8
 
 
 def module(name, **kw):
