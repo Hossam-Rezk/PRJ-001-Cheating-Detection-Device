@@ -6,3 +6,6 @@ __pycache__/
 firmware/secrets.py
 # MicroPython firmware downloaded for setup_pico.bat
 firmware/*.uf2
+
+.vercel
+.env*

@@ -1,0 +1,9 @@
+data/dataset
+data/alerts.json
+data/models/**/model.joblib
+firmware
+tests
+supabase
+*.pdf
+*.bat
+.venv

@@ -39,7 +39,8 @@ Car  --secure WebSocket-->  Vercel function (index.py, server/app/cloud.py)  <--
 ```
 
 **Deploying new model weights:** train on a laptop (below), then commit `data/models/active.json` and the new
-`data/models/<version>/` folder and push to `main`; Vercel deploys it. The server runs `weights.npz`, the random forest
+`data/models/<version>/` folder, push to `main`, and run `npx vercel deploy --prod` in the project folder (or connect
+the GitHub repo to the Vercel project once, then every push deploys by itself). The server runs `weights.npz`, the random forest
 as plain numbers (`tests/test_weights.py` checks it gives the same answers as scikit-learn). Recording data and training
 stay on the laptop version.
 
