@@ -40,15 +40,18 @@ const Cloud = {
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("examguard-live:" + code));
     this.topic = "realtime:examguard-" + [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
     this.connect();
-    clearInterval(this.timer);
     let n = 0;
-    this.timer = setInterval(() => {
+    // Ticks come from a worker: browsers slow timers down in background tabs, and
+    // without heartbeats the live channel (and with it the alerts) would drop.
+    if (this.timer) this.timer.terminate();
+    this.timer = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(0), 1000)"])));
+    this.timer.onmessage = () => {
       // No frames for a while = car off. Short gaps are normal: the car renews its connection every few minutes.
-      if (S.connected && Date.now() - this.lastFrame > 8000) setConn(false);
+      if (S.connected && !document.hidden && Date.now() - this.lastFrame > 8000) setConn(false);
       if (++n % 10 === 0 && !document.hidden) this.send({ type: S.connected ? "here" : "hello" });
       if (n % 20 === 0) this.raw("phoenix", "heartbeat", {});
-    }, 1000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) this.send({ type: "hello" }); });
+    };
+    document.addEventListener("visibilitychange", () => { if (document.hidden) return; this.lastFrame = Date.now(); this.send({ type: "hello" }); });
   },
 
   async post(path, body) {

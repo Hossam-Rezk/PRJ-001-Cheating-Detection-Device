@@ -37,7 +37,7 @@ SESSION_S = 240          # ask the car to reconnect after this, once it is stand
 SESSION_MAX_S = 280      # ...or at the latest here (Vercel ends the function at 300 s)
 FRAME_PUSH_S = 0.24      # dashboard gets ~4 of the car's ~10 frames a second
 MAP_PUSH_S = 2.0
-VIEWER_TIMEOUT_S = 25    # dashboards say "here" every 10 s; nobody watching = nothing sent
+VIEWER_TIMEOUT_S = 25    # dashboards say "here" every 10 s; nobody watching = only alerts sent
 SAVE_EVERY_S = 10
 hubmod.DRIVE_HOLD_S = 0.55   # internet jitter; the car's own 0.6 s dead-man stop still applies
 
@@ -206,8 +206,8 @@ class CloudHub(Hub):
 
     def broadcast(self, msg):
         now = time.time()
-        if now - self.viewer_seen > VIEWER_TIMEOUT_S:
-            return
+        if msg["type"] in ("map", "frame") and now - self.viewer_seen > VIEWER_TIMEOUT_S:
+            return   # alerts always go out: a dashboard in a background tab must still beep
         if msg["type"] == "map":
             if now - self.last_map < MAP_PUSH_S:
                 return

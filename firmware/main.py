@@ -866,6 +866,7 @@ class CloudLink:
         gc.collect()
         raw = self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.buf = b''
+        self.closed = False
         try:
             raw.settimeout(SOCK_CONNECT_TIMEOUT_S)
             raw.connect(addr)
@@ -932,6 +933,8 @@ class CloudLink:
         self._message(1, text.encode())
 
     def receive(self):
+        if self.closed:
+            raise OSError("server closed connection")
         got = self._fill()
         lines = []
         while len(self.buf) >= 2:
@@ -950,7 +953,8 @@ class CloudLink:
             if op == 1:
                 lines += data.split(b"\n")
             elif op == 8:
-                raise OSError("server closed connection")
+                self.closed = True           # first act on what came before it (X = reconnect)
+                break
             elif op == 9:
                 self._message(10, data)      # ping -> pong
         return got, lines

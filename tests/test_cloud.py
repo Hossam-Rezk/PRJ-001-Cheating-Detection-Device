@@ -111,6 +111,17 @@ async def dashboard(code):
         return alert["id"]
 
 
+def test_alerts_reach_background_tabs():
+    os.environ.setdefault("VERCEL", "1")
+    sys.path.insert(0, str(ROOT / "server"))
+    from app.cloud import CloudHub
+    sent = []
+    hub = CloudHub(publish=sent.append)     # no dashboard has said "here"
+    hub.broadcast({"type": "frame"})
+    hub.broadcast({"type": "alert", "event": "raised", "alert": {"id": 1}})
+    assert [m["type"] for m in sent] == ["alert"]
+
+
 def test_cloud(tmp_path):
     procs = [subprocess.Popen([sys.executable, "-m", "uvicorn", "fake_supabase:app", "--app-dir", "tests", "--port",
                                "9100", "--log-level", "warning"], cwd=ROOT, env=ENV),
@@ -146,6 +157,9 @@ def test_cloud(tmp_path):
         wait_for(lambda: httpx.post(WEB + "/api/state", json={"code": code}).json()["known"])
         aid = asyncio.run(dashboard(code))
         assert json.loads((tmp_path / "car/examguard.json").read_text())["confirmed"] is True
+
+        pico_log = (tmp_path / "pico.log").read_text()
+        assert "Renewing the connection" in pico_log and "Connection error" not in pico_log
 
         # 4. car off: alerts can still be reviewed
         car.kill(); time.sleep(1.5)
