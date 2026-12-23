@@ -3,12 +3,13 @@ rem ============================================================================
 rem  ExamGuard Rover - one-click Pico 2 W setup
 rem
 rem  1. Creates the Python environment (.venv) and installs mpremote
-rem  2. Asks for the Wi-Fi name / password and detects this laptop's IP
-rem     -> writes firmware\secrets.py (git-ignored)
+rem  2. Asks how the car connects:
+rem       online  nothing to type here: Wi-Fi is set from a phone afterwards
+rem       laptop  asks for the Wi-Fi and this laptop's IP -> firmware\secrets.py
 rem  3. Installs MicroPython if the Pico is in BOOTSEL mode (needs a .uf2)
-rem  4. Copies secrets.py and main.py to the Pico and restarts it
+rem  4. Copies the firmware to the Pico and restarts it
 rem
-rem  Run it again any time the Wi-Fi or the laptop's IP address changes.
+rem  Online: needed once per car. Laptop: again when the Wi-Fi or laptop IP changes.
 rem ============================================================================
 setlocal EnableExtensions DisableDelayedExpansion
 title ExamGuard Rover - Pico setup
@@ -42,7 +43,18 @@ if errorlevel 1 goto :fail
 
 rem ------------------------------------------------------- 2. Wi-Fi settings
 echo.
-echo [2/4] Wi-Fi settings
+echo [2/4] How should the car connect?
+echo       [1] Online dashboard (recommended) - no laptop needed after this setup
+echo       [2] This laptop - works without internet, needs start.bat running
+choice /c 12 /n /m "      Choose 1 or 2: "
+if errorlevel 2 goto :laptop_wifi
+set "ONLINE=1"
+goto :settings_done
+
+:laptop_wifi
+set "ONLINE="
+echo.
+echo       Wi-Fi settings
 set "LAN_IP="
 "%VPY%" -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(('8.8.8.8', 80)); print(s.getsockname()[0])" > "%TEMP%\eg_ip.txt" 2>nul
 set /p LAN_IP=<"%TEMP%\eg_ip.txt"
@@ -172,8 +184,16 @@ echo [4/4] Copying the firmware to the Pico ...
 set /a TRY=0
 :upload
 set /a TRY+=1
+if not defined ONLINE goto :upload_laptop
+rem secrets.py on the Pico would switch it to laptop mode (your copy in firmware\ stays)
+"%VPY%" -m mpremote connect %PICO_PORT% rm :secrets.py >nul 2>&1
+"%VPY%" -m mpremote connect %PICO_PORT% cp firmware\main.py :main.py
+if not errorlevel 1 goto :uploaded
+goto :upload_retry
+:upload_laptop
 "%VPY%" -m mpremote connect %PICO_PORT% cp firmware\secrets.py :secrets.py + cp firmware\main.py :main.py
 if not errorlevel 1 goto :uploaded
+:upload_retry
 if %TRY% geq 4 goto :upload_failed
 echo       The Pico did not answer (its watchdog may be restarting it). Retrying ...
 timeout /t 3 /nobreak >nul
@@ -181,6 +201,23 @@ goto :upload
 :uploaded
 "%VPY%" -m mpremote connect %PICO_PORT% reset >nul 2>&1
 
+if not defined ONLINE goto :done_laptop
+echo.
+echo  ============================================================
+echo   Done. This computer is no longer needed.
+echo.
+echo   1. Wait until the car's yellow light blinks.
+echo   2. On your phone, join the Wi-Fi "ExamGuard-Setup"
+echo      (password: examguard). A setup page opens.
+echo   3. Copy the car code, pick your Wi-Fi, press Connect.
+echo   4. When the light is green, open the dashboard and paste the code:
+echo      https://examguard-rover.vercel.app
+echo  ============================================================
+echo.
+pause
+exit /b 0
+
+:done_laptop
 echo.
 echo  ============================================================
 echo   Done. The car now restarts and connects to the laptop.

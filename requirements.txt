@@ -1,5 +1,6 @@
+# Cloud server (Vercel). The laptop version and training also need requirements-local.txt
 fastapi==0.162.0
 uvicorn[standard]==0.54.0
-scikit-learn==1.9.1
 numpy==2.5.4
-joblib==1.6.0
+httpx>=0.28,<1
+websockets>=15

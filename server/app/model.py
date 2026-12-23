@@ -28,8 +28,8 @@ from sklearn.tree import DecisionTreeClassifier
 
 from .config import LABELS, MODELS_DIR, TARGET_LABEL
 from .features import FEATURE_NAMES
+from .weights import export_forest
 
-ACTIVE_FILE = MODELS_DIR / "active.json"
 REQUIRED_MODEL_ACCURACY = 0.80
 
 
@@ -228,6 +228,15 @@ def train(X, y, groups, sessions, algorithms=None, progress=lambda m: None):
     vdir.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": model, "classes": classes, "features": FEATURE_NAMES}, vdir / "model.joblib")
     (vdir / "pico_model.py").write_text(pico_code)
+    # Weights for the cloud deployment (always a random forest, see weights.py)
+    forest = fitted.get("random_forest")
+    if forest is not None:
+        ft = 0.5
+        if t_idx is not None:
+            col = list(forest.classes_).index(TARGET_LABEL)
+            ft = tune_threshold(forest.predict_proba(X[va])[:, col], y[va] == TARGET_LABEL)
+        export_forest(forest, FEATURE_NAMES, vdir / "weights.npz", algorithm="random_forest", threshold=ft,
+                      test_accuracy=next(r["test_accuracy"] for r in board if r["algorithm"] == "random_forest"))
     synthetic_share = sum(s["frames"] for s in sessions if s.get("synthetic")) / max(1, sum(s["frames"] for s in sessions))
     meta_out = {
         "version": version, "created": time.time(), "algorithm": best_name, "classes": classes,
@@ -248,59 +257,3 @@ def train(X, y, groups, sessions, algorithms=None, progress=lambda m: None):
     (vdir / "meta.json").write_text(json.dumps(meta_out, indent=1))
     progress("Done.")
     return meta_out
-
-
-class ModelStore:
-    def __init__(self):
-        self.model = None
-        self.meta = None
-        self.threshold = 0.5
-        self.stale = None   # version that was trained on a different feature list
-        active = json.loads(ACTIVE_FILE.read_text()).get("version") if ACTIVE_FILE.exists() else None
-        if active:
-            try:
-                self.activate(active)
-            except FileNotFoundError:
-                pass
-
-    def list(self):
-        out = []
-        for p in sorted(MODELS_DIR.glob("v*/meta.json"), reverse=True):
-            m = json.loads(p.read_text())
-            out.append({k: m.get(k) for k in ("version", "created", "algorithm", "test_accuracy", "macro_f1",
-                                              "meets_requirement", "synthetic_share", "split_mode", "n_sessions")}
-                       | {"active": self.meta is not None and self.meta["version"] == m["version"],
-                          "fpr": m.get("target", {}).get("fpr")})
-        return out
-
-    def get_meta(self, version):
-        return json.loads((MODELS_DIR / version / "meta.json").read_text())
-
-    def activate(self, version):
-        bundle = joblib.load(MODELS_DIR / version / "model.joblib")
-        if list(bundle.get("features") or []) != FEATURE_NAMES:
-            # trained before the feature list changed: its inputs no longer line up
-            self.model, self.meta, self.stale = None, None, version
-            print(f"[model] {version} was trained on an older feature list and cannot be used. "
-                  "Train a new one: python server/cli.py train")
-            return
-        self.stale = None
-        est = bundle["model"]
-        if hasattr(est, "n_jobs"):
-            est.n_jobs = 1  # single-sample live inference: threads only add latency
-        self.model = bundle
-        self.meta = self.get_meta(version)
-        self.threshold = self.meta.get("target", {}).get("threshold", 0.5)
-        ACTIVE_FILE.write_text(json.dumps({"version": version}))
-
-    def deactivate(self):
-        self.model, self.meta = None, None
-        ACTIVE_FILE.unlink(missing_ok=True)
-
-    def predict(self, vec):
-        if not self.model:
-            return None
-        m = self.model["model"]
-        p = m.predict_proba(vec.reshape(1, -1))[0]
-        probs = {c: float(p[list(m.classes_).index(c)]) for c in self.model["classes"]}
-        return {"probs": probs, "label": max(probs, key=probs.get), "p_target": probs.get(TARGET_LABEL, 0.0)}

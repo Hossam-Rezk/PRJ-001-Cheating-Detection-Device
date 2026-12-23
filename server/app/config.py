@@ -1,4 +1,5 @@
 """Paths, labels and default settings shared across the server."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -8,8 +9,9 @@ MODELS_DIR = DATA_DIR / "models"
 EVAL_DIR = DATA_DIR / "evaluation"
 STATIC_DIR = ROOT / "server" / "static"
 
-for d in (DATA_DIR, DATASET_DIR, MODELS_DIR, EVAL_DIR):
-    d.mkdir(parents=True, exist_ok=True)
+if not os.environ.get("VERCEL"):  # the deployed files are read-only
+    for d in (DATA_DIR, DATASET_DIR, MODELS_DIR, EVAL_DIR):
+        d.mkdir(parents=True, exist_ok=True)
 
 SETTINGS_FILE = DATA_DIR / "settings.json"
 CALIBRATION_FILE = DATA_DIR / "calibrations.json"

@@ -14,10 +14,29 @@
     <span id="connPill" class="pill bad">Car offline</span>
     <span class="pill" id="ratePill">0 Hz</span>
     <span class="pill" id="modelPill">No model</span>
+    <button class="ghost sm hidden" id="changeCar">Change car</button>
   </div>
 </header>
 
-<main>
+<!-- cloud version only: which car? -->
+<section id="connect" class="card connect hidden">
+  <h2>Connect to your car</h2>
+  <form id="codeForm" class="row">
+    <input id="codeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Car code" maxlength="20">
+    <button class="primary">Open dashboard</button>
+  </form>
+  <p class="warn hidden" id="codeMsg"></p>
+  <h3>First time, or new Wi-Fi?</h3>
+  <ol>
+    <li>Switch the car on and wait until the <b>yellow light blinks</b>.</li>
+    <li>On your phone, join the Wi-Fi <b>ExamGuard-Setup</b> (password <b>examguard</b>). The setup page opens; if not, go to <b>http://192.168.4.1</b>.</li>
+    <li>Tap <b>Copy car code</b>, then pick your Wi-Fi, type its password and press <b>Connect</b>.</li>
+    <li>When the light is <b>green</b>, go back to your normal Wi-Fi and paste the code here.</li>
+  </ol>
+  <p class="hint">This browser remembers the car. Keep the code private: anyone who has it can see and drive the car. The Wi-Fi must be 2.4 GHz with internet; a phone hotspot works. To change the Wi-Fi or see the code again, switch the car on, then hold the BOOTSEL button on the Pico until the yellow light blinks.</p>
+</section>
+
+<main id="dash">
   <!-- MONITOR -->
   <section id="tab-monitor">
     <div class="monitor-top">
@@ -113,6 +132,7 @@
 <footer class="privacy">An alert means a <b>possible</b> device near the car. It does not identify or accuse any student.</footer>
 <div id="toasts"></div>
 <script src="/static/charts.js"></script>
+<script src="/static/cloud.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

@@ -7,6 +7,51 @@ learning model and a web dashboard.
 Alerts are indications, not proof. The system never identifies or accuses a student; the supervisor decides what
 to check.
 
+## Start here (online version)
+
+Dashboard: **https://examguard-rover.vercel.app** (nothing to install, works on a phone).
+
+**Once per car:** plug the Pico into a Windows PC and double-click `setup_pico.bat`, option 1.
+
+**Once per Wi-Fi network:**
+
+1. Switch the car on and wait until the **yellow light blinks**.
+2. On your phone, join the Wi-Fi **ExamGuard-Setup** (password `examguard`). The setup page opens by itself; if not,
+   go to `http://192.168.4.1`.
+3. Tap **Copy car code**, pick your Wi-Fi, type its password, press **Connect**.
+4. When the light turns **green**, open the dashboard and paste the code. The browser remembers it.
+
+**Every other time:** switch the car on and open the dashboard.
+
+- To change the Wi-Fi or see the code again: switch the car on, then hold the Pico's **BOOTSEL** button until the yellow
+  light blinks. (Holding it *before* switching on starts the USB firmware mode instead.)
+- The Wi-Fi must be 2.4 GHz and have internet. Networks with a login web page or a user name do not work; a phone
+  hotspot does.
+- Anyone with the car code can see and drive the car, so keep it private.
+- The connection is renewed about every 4 minutes, when the car is standing still. Expect a gap of a few seconds.
+- The connection is encrypted, but the car does not verify the server's certificate, so only use Wi-Fi you trust.
+
+### How the online version is built
+
+```
+Car  --secure WebSocket-->  Vercel function (index.py, server/app/cloud.py)  <-->  Supabase  <-->  Browser
+                            features -> model weights -> alerts                   live channel + saved state
+```
+
+**Deploying new model weights:** train on a laptop (below), then commit `data/models/active.json` and the new
+`data/models/<version>/` folder and push to `main`; Vercel deploys it. The server runs `weights.npz`, the random forest
+as plain numbers (`tests/test_weights.py` checks it gives the same answers as scikit-learn). Recording data and training
+stay on the laptop version.
+
+**Own copy:** run `supabase/migrations/*.sql` in a Supabase project, insert the SHA-256 (hex) of a long random secret into
+`examguard_server`, and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `EXAMGUARD_SERVER_SECRET` in Vercel. Set
+`CLOUD_HOST` in `firmware/main.py` to your address.
+
+**Tests:** `pip install -r requirements-local.txt pytest`, then `python -m pytest tests`. The firmware runs there on
+simulated hardware.
+
+The rest of this file describes the **laptop version**, which works without internet.
+
 ## How it works
 
 ```
@@ -58,8 +103,9 @@ The HC-SR04 echo pin outputs 5 V and the Pico's pins are not 5 V tolerant: feed 
 
 ```
 firmware/main.py        MicroPython firmware for the Pico 2 W
+index.py, vercel.json  online version (Vercel)
 server/run.py           starts the car link (port 8080) and the dashboard (port 8000)
-setup_pico.bat          Windows: Wi-Fi settings + copy the firmware to the Pico
+setup_pico.bat          Windows: copy the firmware to the Pico
 start.bat               Windows: install packages, start the server, open the dashboard
 server/cli.py           command-line tool: record, train, evaluate, report
 server/app/             features, model training, fusion, location, dataset, simulator, API
@@ -73,7 +119,7 @@ Two double-click scripts in the project folder do the whole setup:
 
 | Script | What it does |
 | --- | --- |
-| `setup_pico.bat` | Plug the Pico in by USB and run it. It creates `.venv`, asks for the Wi-Fi name and password, detects this laptop's IP, writes `firmware/secrets.py`, installs MicroPython if the Pico is in BOOTSEL mode (put the `RPI_PICO2_W` `.uf2` in `firmware/`; the script opens the download page if it is missing), then copies the firmware to the Pico and restarts it. Run it again whenever the Wi-Fi or the laptop's IP changes. |
+| `setup_pico.bat` | Plug the Pico in by USB, run it and choose option 2 (this laptop). It creates `.venv`, asks for the Wi-Fi name and password, detects this laptop's IP, writes `firmware/secrets.py`, installs MicroPython if the Pico is in BOOTSEL mode (put the `RPI_PICO2_W` `.uf2` in `firmware/`; the script opens the download page if it is missing), then copies the firmware to the Pico and restarts it. Run it again whenever the Wi-Fi or the laptop's IP changes. |
 | `start.bat` | Installs the server packages on the first run, asks **Real car** or **Simulator** (or run `start.bat real` / `start.bat sim`), warns if the car is set to a different laptop IP, adds the firewall rule for port 8080 when run as administrator, then starts the server and opens http://localhost:8000. |
 
 Close Thonny before running `setup_pico.bat`: it keeps the Pico's USB port busy. The manual steps follow.
@@ -84,7 +130,7 @@ Close Thonny before running `setup_pico.bat`: it keeps the Pico's USB port busy.
 
 ```bash
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements-local.txt
 ```
 
 Allow Python through Windows Firewall on private networks so the car can reach port 8080.
@@ -93,7 +139,7 @@ Allow Python through Windows Firewall on private networks so the car can reach p
 
 1. Flash MicroPython for the Pico 2 W (`RPI_PICO2_W` build).
 2. Create `secrets.py` on the Pico with `WIFI_SSID`, `WIFI_PASSWORD` and `SERVER_IP` (the laptop's address; the
-   server prints it at start-up). Without it, the defaults at the top of `firmware/main.py` are used. The Wi-Fi
+   server prints it at start-up). Without it, the car uses the online version. The Wi-Fi
    must be 2.4 GHz and shared with the laptop. `firmware/secrets.py` is git-ignored.
 3. Copy `firmware/main.py` to the Pico as `main.py` (for example with Thonny).
 4. Hold a magnet to the hall sensor: the red LED must light. If it lights only *without* a magnet, set

@@ -1,0 +1,4 @@
+# Everything for running on a laptop and for training models
+-r requirements.txt
+scikit-learn==1.9.1
+joblib==1.6.0

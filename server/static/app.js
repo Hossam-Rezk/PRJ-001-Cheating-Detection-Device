@@ -7,6 +7,7 @@ const fmtTime = (t) => new Date(t * 1000).toLocaleTimeString();
 const fmtDate = (t) => new Date(t * 1000).toLocaleString();
 
 async function api(path, method = "GET", body) {
+  if (Cloud.on) return Cloud.request(path, method, body);
   const r = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.detail || r.statusText);
@@ -28,11 +29,11 @@ function connect() {
   ws.onmessage = (ev) => onMessage(JSON.parse(ev.data));
   ws.onclose = () => { setConn(false, "Server offline"); setTimeout(connect, 1500); };
 }
-function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+function send(obj) { if (Cloud.on) return Cloud.send(obj); if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 
 function onMessage(m) {
   switch (m.type) {
-    case "hello": applyState(m.state); break;
+    case "hello": applyState(m.state); if (m.map) { S.map = m.map; drawMap(); } break;
     case "frame": onFrame(m); break;
     case "map": S.map = m; if (activeTab === "monitor") drawMap(); break;
     case "alert":
@@ -385,5 +386,8 @@ $("#saveSettings").onclick = guard(async () => {
 });
 
 // ---------------------------------------------------------------- boot
-loadMap();
-connect();
+(async () => {
+  if (await Cloud.start(onMessage)) return;   // hosted version: see cloud.js
+  loadMap();
+  connect();
+})();

@@ -1,8 +1,10 @@
 # ExamGuard Rover - Raspberry Pi Pico 2 W firmware (protocol v2)
 #
-# Streams newline-delimited JSON frames to the laptop server and receives
-# newline-delimited commands back. Backwards compatible with the server's
-# legacy mode (single-letter commands).
+# Streams JSON frames to the server and receives newline-delimited commands back.
+# Two ways to connect:
+#   cloud  (default)  secure WebSocket to CLOUD_HOST. Wi-Fi is set from a phone: the
+#                     car opens its own "ExamGuard-Setup" network when it needs one.
+#   laptop            plain TCP to server/run.py, when secrets.py sets SERVER_IP.
 #
 # Frame (Pico -> server), one JSON object per line:
 #   {"fw":"2.2","seq":n,"t":ticks_ms,"hall":[8 x u16],"hall_analog":u16,
@@ -23,6 +25,7 @@
 #   A 0|1                server-side alert indicator (red LED)
 #   Z 0|1                enable buzzer (default off = silent exam mode)
 #   T <u16>              set the on-car hall warning threshold (default 2000)
+#   X                    connect again now (the cloud renews connections every few minutes)
 
 import machine
 import network
@@ -33,24 +36,30 @@ import json
 import gc
 import bluetooth
 import ubinascii
+import os
+import ssl
 
 # ==========================================
 # 1. Network & Server Configuration
 # ==========================================
-# Put your real values in a file called secrets.py on the Pico (kept out of git):
+CLOUD_HOST = "examguard-rover.vercel.app"
+CONFIG_FILE = "examguard.json"   # Wi-Fi and car code, written by the setup page
+SETUP_SSID = "ExamGuard-Setup"
+SETUP_PASSWORD = "examguard"     # at least 8 characters
+SETUP_IDLE_MS = 180000           # setup page unused this long: try the saved Wi-Fi again
+
+# Laptop mode only: a file called secrets.py on the Pico (kept out of git) with
 #   WIFI_SSID = "..."
 #   WIFI_PASSWORD = "..."
-#   SERVER_IP = "10.238.10.107"
+#   SERVER_IP = "10.238.10.107"    # laptop address, printed by server/run.py
 try:
     from secrets import WIFI_SSID, WIFI_PASSWORD, SERVER_IP
 except ImportError:
-    WIFI_SSID = "YOUR_WIFI_SSID"
-    WIFI_PASSWORD = "YOUR_WIFI_PASSWORD"
-    SERVER_IP = "10.238.10.107"    # laptop address, printed by server/run.py
+    WIFI_SSID = WIFI_PASSWORD = SERVER_IP = None
 
 SERVER_PORT = 8080
 
-FW_VERSION = "2.2"
+FW_VERSION = "3.0"
 FRAME_PERIOD_MS = 100        # ~10 frames per second
 HALL_BURST = 8               # hall samples per frame (for variance features)
 HALL_WARN_DIFF = 2000        # default on-car warning threshold (server may override with T)
@@ -80,6 +89,7 @@ BLE_SILENCE_RESTART_MS = 20000
 
 WIFI_RETRY_MS = 15000        # re-issue wlan.connect() if not connected after this long
 SOCK_CONNECT_TIMEOUT_S = 4
+CLOUD_START_TIMEOUT_MS = 20000   # the first connection may have to wake the server up
 SOCK_SEND_TIMEOUT_S = 0.5    # a send that blocks longer drops the session (motors stop)
 SERVER_SILENCE_FRAMES = 30   # server replies to every frame; ~3 s of frames with no reply
                              # means a dead link (counted in frames so a long calibration
@@ -530,28 +540,426 @@ def init_wifi():
     except Exception:
         pass
 
+def try_wifi(ssid, password):
+    """One connection attempt. Returns None when connected, else the reason."""
+    print("Connecting to", ssid)
+    try:
+        wlan.disconnect()
+    except Exception:
+        pass
+    wlan.connect(ssid, password)
+    t0 = time.ticks_ms()
+    reason = "no answer from the network"
+    while time.ticks_diff(time.ticks_ms(), t0) < WIFI_RETRY_MS:
+        if wlan.isconnected():
+            print("Wi-Fi connected, IP:", wlan.ifconfig()[0])
+            return None
+        st = wlan.status()
+        if st in _WIFI_STATUS:
+            reason = _WIFI_STATUS[st]
+            break
+        sleep_ms_fed(250)
+    print("Wi-Fi:", reason)
+    return reason
+
 def connect_wifi():
     if wlan.isconnected():
         return
     set_leds('connecting')
-    while not wlan.isconnected():
-        print("Connecting to", WIFI_SSID)
+    failures = 0
+    while True:
+        if SERVER_IP:
+            reason = try_wifi(WIFI_SSID, WIFI_PASSWORD)
+        else:
+            reason = try_wifi(config["ssid"], config["password"])
+        if reason is None:
+            return
+        failures += 1
+        # Never open the setup network after the car has been online: during an exam
+        # a Wi-Fi dropout must not let someone nearby change the car's settings.
+        if failures >= 3 and not SERVER_IP and not been_online:
+            run_setup("Could not join %s: %s." % (config["ssid"], reason), not config.get("confirmed"))
+            set_leds('connecting')
+            failures = 0
+        sleep_ms_fed(1000)
+
+# ==========================================
+# 6b. Wi-Fi setup from a phone
+# ==========================================
+# The car opens its own Wi-Fi network with one page: pick a network, type the
+# password. The page also shows the car code that opens the dashboard.
+been_online = False
+config = {}
+
+def load_config():
+    global config
+    try:
+        with open(CONFIG_FILE) as f:
+            config = json.load(f)
+    except (OSError, ValueError):
+        config = {}
+    if len(config.get("code", "")) != 12:
+        # 60 random bits; letters that look alike (0/O, 1/I) are left out
+        abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        config["code"] = "".join([abc[b & 31] for b in os.urandom(12)])
+        save_config()
+
+def save_config():
+    # write a new file first: losing power half-way must not lose the settings
+    with open(CONFIG_FILE + ".new", "w") as f:
+        json.dump(config, f)
+    try:
+        os.remove(CONFIG_FILE)
+    except OSError:
+        pass
+    os.rename(CONFIG_FILE + ".new", CONFIG_FILE)
+
+def setup_button():
+    """The Pico's BOOTSEL button."""
+    try:
+        import rp2
+        return bool(rp2.bootsel_button())
+    except Exception:
+        return False
+
+def _html(text):
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+def _form(body):
+    """Decode an application/x-www-form-urlencoded body (bytes) to a dict."""
+    out = {}
+    for pair in body.split(b"&"):
+        k, _, v = pair.partition(b"=")
+        parts = v.replace(b"+", b" ").split(b"%")
+        raw = parts[0]
+        for part in parts[1:]:
+            raw += ubinascii.unhexlify(part[:2]) + part[2:]
+        out[k.decode()] = raw.decode()
+    return out
+
+def _dns_reply(q):
+    """Answer every name with the car's own address, so phones open the setup page."""
+    i = 12
+    while q[i]:
+        i += q[i] + 1
+    question = q[12:i + 5]
+    is_a = question[-4:-2] == b"\x00\x01"
+    head = q[:2] + b"\x81\x80\x00\x01" + (b"\x00\x01" if is_a else b"\x00\x00") + b"\x00\x00\x00\x00"
+    if not is_a:
+        return head + question
+    return head + question + b"\xc0\x0c\x00\x01\x00\x01\x00\x00\x00\x0a\x00\x04\xc0\xa8\x04\x01"
+
+_PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>ExamGuard setup</title><style>body{font:17px system-ui,sans-serif;max-width:430px;margin:0 auto;padding:18px;color:#1c2430;background:#f5f7fa}
+input,select,button{font:inherit;width:100%%;box-sizing:border-box;padding:12px;margin:6px 0 14px;border:1px solid #b9c2cf;border-radius:8px;background:#fff}
+button{background:#1d5fd1;color:#fff;border:0;font-weight:600}.c{font:600 23px ui-monospace,monospace;letter-spacing:1px;text-align:center}
+.e{background:#fde8e8;padding:10px;border-radius:8px}</style><h2>ExamGuard car</h2>%s"""
+
+def _setup_page(nets, message, show_code):
+    h = ""
+    if message:
+        h += "<p class=e>%s</p>" % _html(message)
+    if show_code:
+        c = config["code"]
+        h += ("<h3>1. Copy your car code</h3><input id=c class=c readonly value=%s-%s-%s>"
+              "<button type=button onclick=\"var c=document.getElementById('c');c.focus();c.setSelectionRange(0,99);"
+              "document.execCommand('copy');this.textContent='Copied'\">Copy car code</button>"
+              "<p>You need it to open the dashboard at <b>%s</b>.</p><h3>2. Choose your Wi-Fi</h3>"
+              % (c[:4], c[4:8], c[8:], CLOUD_HOST))
+    opts = "".join(['<option value="%s">%s</option>' % (_html(n), _html(n)) for n in nets])
+    h += ("<form method=post action=/save><select name=ssid>%s<option value=''>Other (type the name below)</option></select>"
+          "<input name=other placeholder='Network name (only for Other)' autocapitalize=none>"
+          "<input name=password type=password placeholder='Wi-Fi password' autocapitalize=none>"
+          "<button>Connect</button></form><p>2.4 GHz networks only. A phone hotspot works too.</p>" % opts)
+    return _PAGE % h
+
+def _scan_networks():
+    best = {}
+    try:
+        for n in wlan.scan():
+            name = n[0].decode("utf-8", "ignore").replace("\x00", "")
+            if name and (name not in best or n[3] > best[name]):
+                best[name] = n[3]
+    except Exception as e:
+        print("Wi-Fi scan failed:", e)
+    return sorted(best, key=lambda k: -best[k])[:20]
+
+def _read_request(conn):
+    """Returns (method, path, body). Limited in size and time."""
+    conn.settimeout(2)
+    data = b""
+    while b"\r\n\r\n" not in data and len(data) < 4096:
+        chunk = conn.recv(512)
+        if not chunk:
+            break
+        data += chunk
+        feed_wdt()
+    head, _, body = data.partition(b"\r\n\r\n")
+    lines = head.split(b"\r\n")
+    parts = lines[0].split(b" ")
+    if len(parts) < 2:
+        return "", "", b""
+    size = 0
+    for ln in lines[1:]:
+        k, _, v = ln.partition(b":")
+        if k.lower() == b"content-length":
+            size = min(int(v), 1024)
+    while len(body) < size:
+        chunk = conn.recv(512)
+        if not chunk:
+            break
+        body += chunk
+        feed_wdt()
+    return parts[0].decode(), parts[1].decode(), body
+
+def _respond(conn, status, body="", extra=""):
+    data = body.encode()
+    conn.sendall(("HTTP/1.1 %s\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %d\r\n"
+                  "Cache-Control: no-store\r\nConnection: close\r\n%s\r\n" % (status, len(data), extra)).encode())
+    for i in range(0, len(data), 1024):
+        conn.sendall(data[i:i + 1024])
+        feed_wdt()
+
+def _handle_setup(conn, nets, message, show_code):
+    """Serve one request. Returns True once new Wi-Fi settings are saved."""
+    method, path, body = _read_request(conn)
+    if method == "POST" and path == "/save":
+        form = _form(body)
+        ssid = form.get("ssid") or form.get("other", "").strip()
+        if not ssid:
+            _respond(conn, "200 OK", _setup_page(nets, "Choose a network first.", show_code))
+            return False
+        config["ssid"] = ssid
+        config["password"] = form.get("password", "")
+        config["confirmed"] = False
+        save_config()
+        _respond(conn, "200 OK", _PAGE % (
+            "<h3>Saved</h3><p>The car is joining <b>%s</b>. When its light turns <b>green</b>, connect your phone or "
+            "laptop to the internet and open <b>https://%s</b>.</p><p>If the yellow light blinks again, the password "
+            "was wrong: join %s again.</p>" % (_html(ssid), CLOUD_HOST, SETUP_SSID)))
+        return True
+    if path == "/":
+        _respond(conn, "200 OK", _setup_page(nets, message, show_code))
+    else:
+        _respond(conn, "302 Found", "", "Location: http://192.168.4.1/\r\n")   # captive-portal checks
+    return False
+
+def run_setup(message="", show_code=True):
+    """Open the setup network. Restarts the car after saving; returns only when nobody
+    used the page for a while and there is a saved Wi-Fi to go back to."""
+    print("Wi-Fi setup: join %s, password %s" % (SETUP_SSID, SETUP_PASSWORD))
+    move_car('S')
+    try:
+        wlan.disconnect()
+    except Exception:
+        pass
+    set_leds('connecting')
+    nets = _scan_networks()
+    feed_wdt()
+    ap = network.WLAN(network.AP_IF)
+    ap.config(ssid=SETUP_SSID, password=SETUP_PASSWORD)
+    ap.active(True)
+    web = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    dns = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        web.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        web.bind(("0.0.0.0", 80))
+        web.listen(3)
+        web.settimeout(1)
+        dns.bind(("0.0.0.0", 53))
+        dns.settimeout(0)
+        poller = select.poll()
+        poller.register(web, select.POLLIN)
+        poller.register(dns, select.POLLIN)
+        last_used = time.ticks_ms()
+        while not config.get("ssid") or time.ticks_diff(time.ticks_ms(), last_used) < SETUP_IDLE_MS:
+            feed_wdt()
+            set_leds('warning')      # blinking yellow
+            if not poller.poll(100):
+                continue
+            try:
+                q, who = dns.recvfrom(512)
+                dns.sendto(_dns_reply(q), who)
+            except (OSError, IndexError):
+                pass
+            try:
+                conn = web.accept()[0]
+            except OSError:
+                continue
+            last_used = time.ticks_ms()
+            try:
+                saved = _handle_setup(conn, nets, message, show_code)
+            except (OSError, ValueError) as e:
+                print("Setup page:", e)
+                saved = False
+            finally:
+                conn.close()
+            gc.collect()
+            if saved:
+                sleep_ms_fed(1500)   # let the phone receive the page
+                machine.reset()
+    finally:
+        web.close()
+        dns.close()
+        ap.active(False)
+
+# ==========================================
+# 6c. Links to the server
+# ==========================================
+class Reconnect(Exception):
+    pass
+
+class LaptopLink:
+    """Plain TCP, one JSON object per line."""
+
+    def __init__(self):
+        addr = socket.getaddrinfo(SERVER_IP, SERVER_PORT)[0][-1]
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.buf = b''
         try:
-            wlan.disconnect()
+            print("Connecting to server %s:%d" % (SERVER_IP, SERVER_PORT))
+            self.sock.settimeout(SOCK_CONNECT_TIMEOUT_S)
+            self.sock.connect(addr)
+            # Sends block for at most SOCK_SEND_TIMEOUT_S (no partial-write corruption);
+            # receives are polled so they never block the loop.
+            self.sock.settimeout(SOCK_SEND_TIMEOUT_S)
+            self.poller = select.poll()
+            self.poller.register(self.sock, select.POLLIN)
+        except Exception:
+            self.sock.close()
+            raise
+
+    def send(self, text):
+        self.sock.sendall((text + "\n").encode())
+
+    def receive(self):
+        """Returns (got anything, complete lines). Never blocks."""
+        got = False
+        for _ in range(8):
+            events = self.poller.poll(0)
+            if not events:
+                break
+            if events[0][1] & (select.POLLHUP | select.POLLERR):
+                raise OSError("server connection lost")
+            chunk = self.sock.recv(512)
+            if not chunk:
+                raise OSError("server closed connection")
+            self.buf += chunk
+            got = True
+        lines = self.buf.split(b'\n')
+        self.buf = lines.pop()               # trailing partial line (may be b'')
+        if len(self.buf) > 256:
+            self.buf = b''                   # no newline in 256 bytes: junk
+        return got, lines
+
+    def close(self):
+        self.sock.close()
+
+class CloudLink:
+    """Secure WebSocket (RFC 6455 client) to CLOUD_HOST, one JSON frame per message.
+    The certificate is not checked: the Pico has no list of trusted authorities."""
+
+    def __init__(self):
+        print("Connecting to", CLOUD_HOST)
+        addr = socket.getaddrinfo(CLOUD_HOST, 443, 0, socket.SOCK_STREAM)[0][-1]
+        feed_wdt()
+        gc.collect()
+        raw = self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.buf = b''
+        try:
+            raw.settimeout(SOCK_CONNECT_TIMEOUT_S)
+            raw.connect(addr)
+            feed_wdt()
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.verify_mode = ssl.CERT_NONE
+            self.sock = ctx.wrap_socket(raw, server_hostname=CLOUD_HOST)
+            feed_wdt()
+            self.sock.setblocking(False)
+            key = ubinascii.b2a_base64(os.urandom(16)).strip().decode()
+            self._write(("GET /api/car HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                         "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n" % (CLOUD_HOST, key)).encode())
+            t0 = time.ticks_ms()
+            while b"\r\n\r\n" not in self.buf:
+                self._wait(t0)
+            head, _, self.buf = self.buf.partition(b"\r\n\r\n")
+            status = head.split(b"\r\n")[0]
+            if b" 101" not in status:
+                raise OSError("server refused: %s" % status.decode())
+            self.send(json.dumps({"code": config["code"], "fw": FW_VERSION}))
+            while b"OK" not in self.receive()[1]:     # sent once the car's saved state is loaded
+                self._wait(t0)
+        except Exception:
+            self.close()
+            raise
+
+    def _wait(self, t0):
+        if time.ticks_diff(time.ticks_ms(), t0) > CLOUD_START_TIMEOUT_MS:
+            raise OSError("server did not answer")
+        if not self._fill():
+            sleep_ms_fed(20)
+
+    def _fill(self):
+        """Move waiting bytes into the buffer. Returns True if there were any."""
+        chunk = self.sock.read(1024)
+        if chunk is None:
+            return False                     # nothing waiting
+        if not chunk:
+            raise OSError("server closed connection")
+        self.buf += chunk
+        return True
+
+    def _write(self, data):
+        mv = memoryview(data)
+        off = 0
+        t0 = time.ticks_ms()
+        while off < len(mv):
+            n = self.sock.write(mv[off:])
+            if n:
+                off += n
+            elif time.ticks_diff(time.ticks_ms(), t0) > SOCK_SEND_TIMEOUT_S * 1000:
+                raise OSError("send timed out")
+            else:
+                time.sleep_ms(2)
+
+    def _message(self, opcode, data):
+        n = len(data)
+        head = bytes([0x80 | opcode, 0x80 | n]) if n < 126 else bytes([0x80 | opcode, 0xFE, n >> 8, n & 255])
+        # Clients must send a mask; all zeros is valid and saves masking every byte
+        # (it protects old web proxies, which cannot see inside TLS anyway).
+        self._write(head + b"\x00\x00\x00\x00" + data)
+
+    def send(self, text):
+        self._message(1, text.encode())
+
+    def receive(self):
+        got = self._fill()
+        lines = []
+        while len(self.buf) >= 2:
+            b = self.buf
+            op, n, i = b[0] & 15, b[1] & 127, 2
+            if n == 126:
+                if len(b) < 4:
+                    break
+                n, i = (b[2] << 8) | b[3], 4
+            elif n == 127:
+                raise OSError("message too large")
+            if len(b) < i + n:
+                break
+            data = b[i:i + n]
+            self.buf = b[i + n:]
+            if op == 1:
+                lines += data.split(b"\n")
+            elif op == 8:
+                raise OSError("server closed connection")
+            elif op == 9:
+                self._message(10, data)      # ping -> pong
+        return got, lines
+
+    def close(self):
+        try:
+            self.sock.close()
         except Exception:
             pass
-        wlan.connect(WIFI_SSID, WIFI_PASSWORD)
-        t0 = time.ticks_ms()
-        while not wlan.isconnected() and time.ticks_diff(time.ticks_ms(), t0) < WIFI_RETRY_MS:
-            st = wlan.status()
-            if st in _WIFI_STATUS:
-                print("Wi-Fi:", _WIFI_STATUS[st])
-                break
-            sleep_ms_fed(250)
-        if not wlan.isconnected():
-            print("Wi-Fi not connected (status %s), retrying" % wlan.status())
-            sleep_ms_fed(1000)
-    print("Wi-Fi connected, IP:", wlan.ifconfig()[0])
 
 # ==========================================
 # 7. Command handling
@@ -571,6 +979,8 @@ def handle_command(op, arg):
     elif op == 'T':
         if arg is not None and arg > 0:
             hall_warn_diff = arg
+    elif op == 'X':
+        raise Reconnect()
 
 def apply_drive(op, arg, distance_cm, distance_ok):
     global last_drive_ms
@@ -621,19 +1031,15 @@ def update_indicators(status):
 # 8. Main loop (auto-reconnects)
 # ==========================================
 def run_session():
-    addr = socket.getaddrinfo(SERVER_IP, SERVER_PORT)[0][-1]
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    global been_online, server_alert
+    link = LaptopLink() if SERVER_IP else CloudLink()
     try:
-        print("Connecting to server %s:%d" % (SERVER_IP, SERVER_PORT))
-        sock.settimeout(SOCK_CONNECT_TIMEOUT_S)
-        sock.connect(addr)
-        # Sends block for at most SOCK_SEND_TIMEOUT_S (no partial-write corruption);
-        # receives are polled so they never block the loop.
-        sock.settimeout(SOCK_SEND_TIMEOUT_S)
-        poller = select.poll()
-        poller.register(sock, select.POLLIN)
         print("Connected. Streaming frames.")
-        rx_buf = b''
+        been_online = True
+        server_alert = False                 # the server sends the current state again
+        if not SERVER_IP and not config.get("confirmed"):
+            config["confirmed"] = True       # these Wi-Fi settings work
+            save_config()
         seq = 0
         frames_since_rx = 0
         while True:
@@ -670,30 +1076,17 @@ def run_session():
                 "motor": motor_cmd, "speed": motor_speed,
                 "status": status, "ble": ble_snapshot(),
             }
-            sock.sendall((json.dumps(frame) + "\n").encode())
+            link.send(json.dumps(frame))
             frame = None
             seq += 1
             frames_since_rx += 1
 
-            # Drain whatever the server sent, without blocking
-            for _ in range(8):
-                events = poller.poll(0)
-                if not events:
-                    break
-                ev = events[0][1]
-                if ev & (select.POLLHUP | select.POLLERR):
-                    raise OSError("server connection lost")
-                chunk = sock.recv(512)
-                if not chunk:
-                    raise OSError("server closed connection")
-                rx_buf += chunk
+            # Whatever the server sent, without blocking
+            got, lines = link.receive()
+            if got:
                 frames_since_rx = 0
-            if b'\n' in rx_buf:
-                lines = rx_buf.split(b'\n')
-                rx_buf = lines.pop()             # trailing partial line (may be b'')
+            if lines:
                 process_lines(lines, distance_cm, distance_ok)
-            if len(rx_buf) > 256:
-                rx_buf = b''                     # no newline in 256 bytes: junk
 
             if frames_since_rx > SERVER_SILENCE_FRAMES:
                 raise OSError("no reply from server for %d frames" % SERVER_SILENCE_FRAMES)
@@ -712,7 +1105,7 @@ def run_session():
                 time.sleep_ms(FRAME_PERIOD_MS - elapsed)
     finally:
         move_car('S')
-        sock.close()
+        link.close()
 
 def start_robot():
     global wdt
@@ -722,11 +1115,22 @@ def start_robot():
     calibrate_hall_sensor()
     mag_init()
     init_wifi()
+    if not SERVER_IP:
+        load_config()
+        # BOOTSEL held just after switching on = change the Wi-Fi / show the car code
+        pressed = False
+        for _ in range(20):
+            pressed = pressed or setup_button()
+            sleep_ms_fed(100)
+        if pressed or not config.get("ssid"):
+            run_setup()
     start_ble_scan()
     while True:
         try:
             connect_wifi()
             run_session()
+        except Reconnect:
+            print("Renewing the connection")
         except Exception as e:
             print("Connection error:", e)
             move_car('S')

@@ -10,7 +10,6 @@ import time
 
 from . import ble as blelib
 
-_ids = itertools.count(1)
 REOPEN_S = 30.0   # a cleared alert re-raised within this time...
 REOPEN_M = 0.75   # ...and this distance of where it was is the same alert
 
@@ -25,6 +24,7 @@ def ml_adjusted(p, thr):
 
 class Detector:
     def __init__(self):
+        self._ids = itertools.count(1)
         self.above = 0
         self.below = 0
         self.streak_start = None
@@ -38,8 +38,7 @@ class Detector:
             if a.get("status") == "active":
                 a["status"] = "cleared"
         self.history = alerts
-        global _ids
-        _ids = itertools.count(max((a["id"] for a in alerts), default=0) + 1)
+        self._ids = itertools.count(max((a["id"] for a in alerts), default=0) + 1)
 
     def score(self, feats, ml, devices, calib_threshold, model_thr, s):
         dev = feats["hall_win_dev_mean"]
@@ -107,7 +106,7 @@ class Detector:
                 return "reopened", last
             t_cond = min(self.raw_start or self.streak_start, self.streak_start)
             self.raw_start = None
-            a = {"id": next(_ids), "t_condition": t_cond, "t_alert": now,
+            a = {"id": next(self._ids), "t_condition": t_cond, "t_alert": now,
                  "detect_latency_ms": round((now - t_cond) * 1000, 1),
                  "display_latency_ms": None, "peak_score": score, "components": comps,
                  "status": "active", "feedback": None, "cleared_at": None, **context}

@@ -6,7 +6,7 @@ rem    start.bat          ask: real car or simulator
 rem    start.bat real     real car (Pico 2 W over Wi-Fi, port 8080)
 rem    start.bat sim      virtual car, no hardware needed
 rem
-rem  First run: creates .venv and installs requirements.txt (a few minutes).
+rem  First run: creates .venv and installs requirements-local.txt (a few minutes).
 rem  Dashboard: http://localhost:8000   -   Ctrl+C stops the server.
 rem ============================================================================
 setlocal EnableExtensions DisableDelayedExpansion
@@ -32,17 +32,17 @@ call :find_venv
 if not defined VPY goto :fail
 :have_venv
 
-rem Install packages on the first run, or when requirements.txt has changed
-fc /b requirements.txt ".venv\requirements.installed" >nul 2>&1
+rem Install packages on the first run, or when the requirements have changed
+fc /b requirements-local.txt ".venv\requirements.installed" >nul 2>&1
 if errorlevel 1 goto :install
 "%VPY%" -c "import fastapi, uvicorn, sklearn, numpy, joblib" >nul 2>&1
 if not errorlevel 1 goto :deps_ok
 :install
 echo Installing the server packages (first run only, this takes a few minutes) ...
 "%VPY%" -m pip install --disable-pip-version-check --upgrade pip >nul 2>&1
-"%VPY%" -m pip install --disable-pip-version-check -r requirements.txt
+"%VPY%" -m pip install --disable-pip-version-check -r requirements-local.txt
 if errorlevel 1 goto :pip_fail
-copy /y requirements.txt ".venv\requirements.installed" >nul
+copy /y requirements-local.txt ".venv\requirements.installed" >nul
 :deps_ok
 echo Packages ready.
 

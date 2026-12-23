@@ -9,7 +9,6 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import ENVIRONMENTS, LABELS, MODELS_DIR, ORIENTATIONS, STATIC_DIR
 from .hub import Hub
-from .model import train as train_model
 
 hub = Hub()
 app = FastAPI(title="ExamGuard Rover")
@@ -203,6 +202,7 @@ async def models_train(body: dict = Body(default={})):
         loop.call_soon_threadsafe(hub.broadcast, {"type": "train_progress", "message": m})
 
     def job():
+        from .model import train as train_model  # scikit-learn is slow to import: only when training
         X, y, g, sessions = hub.dataset.build_matrix(bool(body.get("include_synthetic", True)),
                                                      frozenset(hub.ignored_macs))
         progress(f"Built feature matrix: {len(X)} frames from {len(sessions)} sessions")

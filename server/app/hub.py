@@ -14,7 +14,7 @@ from .dataset import Dataset
 from .detector import Detector
 from .features import FeatureExtractor
 from .localization import Localizer
-from .model import ModelStore
+from .modelstore import ModelStore
 
 TRIALS_FILE = EVAL_DIR / "trials.json"
 DRIVE_HOLD_S = 0.4
@@ -29,16 +29,17 @@ def _load(path, default):
 
 class Hub:
     def __init__(self):
-        self.settings = {**DEFAULT_SETTINGS, **_load(SETTINGS_FILE, {})}
-        self.calibrations = _load(CALIBRATION_FILE, [])
+        saved = self.load_saved()
+        self.settings = {**DEFAULT_SETTINGS, **saved.get("settings", {})}
+        self.calibrations = saved.get("calibrations", [])
         self.ignored_macs = set(self.settings.get("ignored_macs", []))
         self.fx = FeatureExtractor()
         self.detector = Detector()
-        self.detector.load_history(_load(ALERTS_FILE, []))
+        self.detector.load_history(saved.get("alerts", []))
         self.loc = Localizer(self.settings)
-        self.models = ModelStore()
+        self.models = self.make_models()
         self.dataset = Dataset()
-        self.trials = _load(TRIALS_FILE, [])
+        self.trials = saved.get("trials", [])
         self.trial = None
         self.calib_job = None
         self.clients = set()
@@ -61,7 +62,17 @@ class Hub:
         self.last_map_push = 0.0
         self.started = time.time()
 
-    # -- persistence -----------------------------------------------------
+    # -- persistence (cloud.py replaces these: no disk there) ------------
+    def load_saved(self):
+        return {"settings": _load(SETTINGS_FILE, {}), "calibrations": _load(CALIBRATION_FILE, []),
+                "alerts": _load(ALERTS_FILE, []), "trials": _load(TRIALS_FILE, [])}
+
+    def make_models(self):
+        return ModelStore()
+
+    def save_calibrations(self):
+        CALIBRATION_FILE.write_text(json.dumps(self.calibrations, indent=1))
+
     def save_settings(self):
         self.settings["ignored_macs"] = sorted(self.ignored_macs)
         SETTINGS_FILE.write_text(json.dumps(self.settings, indent=1))
@@ -129,7 +140,7 @@ class Hub:
                 "pico_baseline": frame.get("hall_baseline"), "note": job["note"],
             }
             self.calibrations.append(rec)
-            CALIBRATION_FILE.write_text(json.dumps(self.calibrations, indent=1))
+            self.save_calibrations()
             self.drift.clear()
             self.fx.reset()
             self.broadcast({"type": "calibration", "record": rec})
