@@ -4,12 +4,12 @@ rem  ExamGuard Rover - one-click Pico 2 W setup
 rem
 rem  1. Creates the Python environment (.venv) and installs mpremote
 rem  2. Asks how the car connects:
-rem       online  nothing to type here: Wi-Fi is set from a phone afterwards
+rem       online  asks for the Wi-Fi, then opens the dashboard with the car code
 rem       laptop  asks for the Wi-Fi and this laptop's IP -> firmware\secrets.py
 rem  3. Installs MicroPython if the Pico is in BOOTSEL mode (needs a .uf2)
 rem  4. Copies the firmware to the Pico and restarts it
 rem
-rem  Online: needed once per car. Laptop: again when the Wi-Fi or laptop IP changes.
+rem  Online: run it again to change the Wi-Fi. Laptop: again when the Wi-Fi or laptop IP changes.
 rem ============================================================================
 setlocal EnableExtensions DisableDelayedExpansion
 title ExamGuard Rover - Pico setup
@@ -179,18 +179,18 @@ for /f "tokens=1" %%P in ('findstr /i "2e8a:" "%TEMP%\eg_ports.txt"') do set "PI
 echo       Pico with MicroPython found on %PICO_PORT%
 
 rem ------------------------------------------------------ 4. Copy firmware
+if not defined ONLINE goto :copy_laptop
+"%VPY%" firmware\usb_setup.py %PICO_PORT%
+echo.
+pause
+exit /b 0
+
+:copy_laptop
 echo.
 echo [4/4] Copying the firmware to the Pico ...
 set /a TRY=0
 :upload
 set /a TRY+=1
-if not defined ONLINE goto :upload_laptop
-rem secrets.py on the Pico would switch it to laptop mode (your copy in firmware\ stays)
-"%VPY%" -m mpremote connect %PICO_PORT% rm :secrets.py >nul 2>&1
-"%VPY%" -m mpremote connect %PICO_PORT% cp firmware\main.py :main.py
-if not errorlevel 1 goto :uploaded
-goto :upload_retry
-:upload_laptop
 "%VPY%" -m mpremote connect %PICO_PORT% cp firmware\secrets.py :secrets.py + cp firmware\main.py :main.py
 if not errorlevel 1 goto :uploaded
 :upload_retry
@@ -201,23 +201,6 @@ goto :upload
 :uploaded
 "%VPY%" -m mpremote connect %PICO_PORT% reset >nul 2>&1
 
-if not defined ONLINE goto :done_laptop
-echo.
-echo  ============================================================
-echo   Done. This computer is no longer needed.
-echo.
-echo   1. Wait until the car's yellow light blinks.
-echo   2. On your phone, join the Wi-Fi "ExamGuard-Setup"
-echo      (password: examguard). A setup page opens.
-echo   3. Copy the car code, pick your Wi-Fi, press Connect.
-echo   4. When the light is green, open the dashboard and paste the code:
-echo      https://examguard-rover.vercel.app
-echo  ============================================================
-echo.
-pause
-exit /b 0
-
-:done_laptop
 echo.
 echo  ============================================================
 echo   Done. The car now restarts and connects to the laptop.

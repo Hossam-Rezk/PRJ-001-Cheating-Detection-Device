@@ -11,20 +11,21 @@ to check.
 
 Dashboard: **https://examguard-rover.vercel.app** (nothing to install, works on a phone).
 
-**Once per car:** plug the Pico into a Windows PC and double-click `setup_pico.bat`, option 1.
+**First time, or to change the Wi-Fi (Windows PC):**
 
-**Once per Wi-Fi network:**
+1. Turn on the Wi-Fi the car will use. For a phone hotspot, choose 2.4 GHz (iPhone: **Maximize Compatibility**).
+2. Plug the Pico into the PC with a USB cable, double-click `setup_pico.bat` and press **1**.
+3. Confirm the Wi-Fi and type its password.
 
-1. Switch the car on and wait until the **yellow light blinks**.
-2. On your phone, join the Wi-Fi **ExamGuard-Setup** (password `examguard`). The setup page opens by itself; if not,
-   go to `http://192.168.4.1`.
-3. Tap **Copy car code**, pick your Wi-Fi, type its password, press **Connect**.
-4. When the light turns **green**, open the dashboard and paste the code. The browser remembers it.
+The setup waits until the car is online (green light), then opens the dashboard with the car code filled in. If the
+password is wrong it says so and asks again. Keep the PC on the internet to see the dashboard.
 
 **Every other time:** switch the car on and open the dashboard.
 
-- To change the Wi-Fi or see the code again: switch the car on, then hold the Pico's **BOOTSEL** button until the yellow
-  light blinks. (Holding it *before* switching on starts the USB firmware mode instead.)
+- **Change the Wi-Fi without a PC:** switch the car on, then hold the Pico's **BOOTSEL** button until the yellow light
+  blinks. (Holding it *before* switching on starts the USB firmware mode instead.) On a phone, join the Wi-Fi
+  **ExamGuard-Setup** (password `examguard`); the setup page opens by itself, or go to `http://192.168.4.1`. Tap
+  **Copy car code**, pick the Wi-Fi, type its password, press **Connect**, and wait for the green light.
 - The Wi-Fi must be 2.4 GHz and have internet. Networks with a login web page or a user name do not work; a phone
   hotspot does.
 - Anyone with the car code can see and drive the car, so keep it private.
